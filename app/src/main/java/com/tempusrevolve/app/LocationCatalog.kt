@@ -34,9 +34,7 @@ internal data class HistoricLocation(
     val images: List<ArchiveImage>,
     val sources: List<String>,
     val reconstruction: BundledReconstruction?
-) {
-    val hasAr: Boolean get() = reconstruction?.fileName == THEATRE_MODEL_FILE
-}
+)
 
 internal fun loadNoviSadLocations(assets: AssetManager): List<HistoricLocation> {
     val catalog = assets.open("catalog/cards.ru.json").bufferedReader(Charsets.UTF_8).use { it.readText() }

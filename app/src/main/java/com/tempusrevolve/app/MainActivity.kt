@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -54,13 +56,17 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     private var screen by mutableStateOf(Screen.Map)
     private val locations by lazy { loadNoviSadLocations(assets) }
+    private val historicalSites by lazy { loadHistoricalSites(assets) }
     private var selectedLocation by mutableStateOf<HistoricLocation?>(null)
+    private val selectedSite get() = selectedLocation?.id?.let(historicalSites::get)
+    private val hasGeospatialConsent get() = getPreferences(MODE_PRIVATE).getBoolean("geospatialConsent", false)
     private var sceneAttempt by mutableIntStateOf(0)
     private var checkGeneration = 0
     private var readyForInstall = false
     private var resumed = false
     private var requestedInstall = false
     private var askedForCamera = false
+    private var askedForLocation = false
     private val diagnostics by lazy { ArDiagnostics.get(applicationContext) }
     private var reportOpen by mutableStateOf(false)
     private var reportNote by mutableStateOf("")
@@ -71,6 +77,14 @@ class MainActivity : ComponentActivity() {
     ) { granted ->
         diagnostics.record("camera_permission granted=$granted")
         if (screen == Screen.Camera && granted) checkArSupport()
+    }
+
+    private val locationPermissions = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        val precise = hasPreciseLocation()
+        diagnostics.record("historical_location_permission precise=$precise")
+        if (screen == Screen.GeoPermission && precise) checkArSupport()
     }
 
     private val reportDocument = registerForActivityResult(
@@ -99,8 +113,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val locationId = savedInstanceState?.getString("locationId")
         selectedLocation = locations.firstOrNull { it.id == locationId }
-        requestedInstall = selectedLocation != null && savedInstanceState?.getBoolean("requestedInstall") == true
+        requestedInstall = savedInstanceState?.getBoolean("requestedInstall") == true &&
+            selectedSite != null && BuildConfig.HAS_ARCORE_API_KEY && hasGeospatialConsent
         askedForCamera = savedInstanceState?.getBoolean("askedForCamera") == true
+        askedForLocation = savedInstanceState?.getBoolean("askedForLocation") == true
         reportOpen = savedInstanceState?.getBoolean("reportOpen") == true
         reportNote = savedInstanceState?.getString("reportNote").orEmpty()
         diagnostics.record("app_started")
@@ -127,7 +143,7 @@ class MainActivity : ComponentActivity() {
                                 LocationCard(
                                     location = location,
                                     onBack = ::openMap,
-                                    onOpenAr = ::checkArSupport,
+                                    onOpenAr = ::openRevolve,
                                     onOpenViewer = ::openViewer,
                                     onReport = ::openReport
                                 )
@@ -137,8 +153,9 @@ class MainActivity : ComponentActivity() {
                             location.reconstruction?.let { LocationViewer(location, it, ::openCard) }
                         }
                         Screen.Ar -> key(sceneAttempt) {
-                            TheatreArScene(
+                            HistoricalArScene(
                                 location = checkNotNull(selectedLocation),
+                                site = checkNotNull(selectedSite),
                                 onError = ::handleArError,
                                 onRestart = {
                                     diagnostics.record("ar_restart_requested")
@@ -154,12 +171,29 @@ class MainActivity : ComponentActivity() {
                             Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(24.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                            Column(
+                                Modifier.verticalScroll(rememberScrollState()),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
                                 Text(stringResource(R.string.open_ar), style = MaterialTheme.typography.displaySmall)
                                 Text(stringResource(screen.message), style = MaterialTheme.typography.bodyLarge)
                                 when (screen) {
                                     Screen.Camera -> Button(onClick = ::requestCamera) {
                                         Text(stringResource(R.string.allow_camera))
+                                    }
+                                    Screen.GeoConsent -> {
+                                        TextButton(onClick = {
+                                            openPolicy("https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data")
+                                        }) { Text(stringResource(R.string.geo_data_details)) }
+                                        TextButton(onClick = { openPolicy("https://policies.google.com/privacy") }) {
+                                            Text(stringResource(R.string.geo_privacy_policy))
+                                        }
+                                        Button(onClick = ::acceptGeospatialConsent) {
+                                            Text(stringResource(R.string.geo_continue))
+                                        }
+                                    }
+                                    Screen.GeoPermission -> Button(onClick = ::requestLocation) {
+                                        Text(stringResource(R.string.geo_allow_location))
                                     }
                                     Screen.CheckFailed, Screen.InstallFailed, Screen.CameraUnavailable,
                                     Screen.NoCameraFrames, Screen.ArFailed -> Button(onClick = ::retry) {
@@ -213,7 +247,8 @@ class MainActivity : ComponentActivity() {
             Screen.Installing -> requestArInstall()
             Screen.Checking -> if (readyForInstall) requestArInstall()
             Screen.Camera -> if (hasCameraPermission()) checkArSupport()
-            Screen.Ar -> if (!hasCameraPermission()) screen = Screen.Camera
+            Screen.GeoPermission -> if (hasPreciseLocation()) checkArSupport()
+            Screen.Ar -> permissionScreen()?.let { screen = it }
             else -> Unit
         }
     }
@@ -228,6 +263,7 @@ class MainActivity : ComponentActivity() {
         outState.putBoolean("viewerOpen", screen == Screen.Viewer)
         outState.putBoolean("requestedInstall", requestedInstall)
         outState.putBoolean("askedForCamera", askedForCamera)
+        outState.putBoolean("askedForLocation", askedForLocation)
         outState.putBoolean("reportOpen", reportOpen)
         outState.putString("reportNote", reportNote)
         super.onSaveInstanceState(outState)
@@ -275,6 +311,29 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun openRevolve() {
+        if (selectedLocation?.reconstruction == null) return
+        when {
+            selectedSite == null -> screen = Screen.GeoSiteUnavailable
+            !BuildConfig.HAS_ARCORE_API_KEY -> screen = Screen.GeoNotConfigured
+            !hasGeospatialConsent -> screen = Screen.GeoConsent
+            else -> checkArSupport()
+        }
+    }
+
+    private fun acceptGeospatialConsent() {
+        getPreferences(MODE_PRIVATE).edit().putBoolean("geospatialConsent", true).apply()
+        checkArSupport()
+    }
+
+    private fun openPolicy(url: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.geo_link_failed, Toast.LENGTH_SHORT).show()
+        }
+    }
+
     private fun checkArSupport() {
         if (screen == Screen.Checking) return
         val generation = ++checkGeneration
@@ -287,15 +346,24 @@ class MainActivity : ComponentActivity() {
             when {
                 availability == ArCoreApk.Availability.UNSUPPORTED_DEVICE_NOT_CAPABLE -> screen = Screen.Unsupported
                 !availability.isSupported -> screen = Screen.CheckFailed
-                !hasCameraPermission() -> screen = Screen.Camera
-                resumed -> requestArInstall()
-                else -> readyForInstall = true
+                else -> {
+                    val missingPermission = permissionScreen()
+                    when {
+                        missingPermission != null -> screen = missingPermission
+                        resumed -> requestArInstall()
+                        else -> readyForInstall = true
+                    }
+                }
             }
         }
     }
 
     private fun requestArInstall() {
         readyForInstall = false
+        permissionScreen()?.let {
+            screen = it
+            return
+        }
         try {
             screen = when (ArCoreApk.getInstance().requestInstall(this, !requestedInstall)) {
                 ArCoreApk.InstallStatus.INSTALLED -> {
@@ -314,15 +382,37 @@ class MainActivity : ComponentActivity() {
 
     private fun retry() {
         requestedInstall = false
-        checkArSupport()
+        openRevolve()
     }
 
     private fun hasCameraPermission() =
         checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
 
+    private fun hasPreciseLocation() =
+        checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+    private fun permissionScreen(): Screen? = when {
+        !hasCameraPermission() -> Screen.Camera
+        !hasPreciseLocation() -> Screen.GeoPermission
+        else -> null
+    }
+
+    private fun requestLocation() {
+        if (askedForLocation && !shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION)) {
+            openAppSettings()
+        } else {
+            askedForLocation = true
+            locationPermissions.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+        }
+    }
+
+    private fun openAppSettings() {
+        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+    }
+
     private fun requestCamera() {
         if (askedForCamera && !shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)) {
-            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+            openAppSettings()
         } else {
             askedForCamera = true
             cameraPermission.launch(Manifest.permission.CAMERA)
@@ -334,7 +424,7 @@ class MainActivity : ComponentActivity() {
         Log.w("TempusRevolve", "AR session failed", error)
         diagnostics.record("ar_error type=${error.javaClass.simpleName}")
         screen = when (error) {
-            is SecurityException -> Screen.Camera
+            is SecurityException -> permissionScreen() ?: Screen.ArFailed
             is UnavailableDeviceNotCompatibleException, is UnavailableSdkTooOldException -> Screen.Unsupported
             is UnavailableArcoreNotInstalledException, is UnavailableApkTooOldException,
             is UnavailableUserDeclinedInstallationException -> Screen.InstallFailed
@@ -352,6 +442,10 @@ private enum class Screen(@StringRes val message: Int) {
     Checking(R.string.checking),
     Installing(R.string.installing),
     Camera(R.string.camera_permission),
+    GeoConsent(R.string.geo_consent),
+    GeoPermission(R.string.geo_permission),
+    GeoSiteUnavailable(R.string.geo_site_unavailable),
+    GeoNotConfigured(R.string.geo_not_configured),
     Unsupported(R.string.unsupported),
     CheckFailed(R.string.check_failed),
     InstallFailed(R.string.install_failed),

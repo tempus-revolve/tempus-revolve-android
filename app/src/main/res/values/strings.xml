@@ -92,4 +92,20 @@
     <string name="move_slowly">Двигайте телефон медленнее.</string>
     <string name="more_detail">Наведите камеру на край стола или пол с заметным рисунком. Держите его в кадре и медленно сдвиньте телефон вбок.</string>
     <string name="anchor_failed">Не удалось закрепить театр. Коснитесь поверхности ещё раз.</string>
+    <string name="geo_site_unavailable">Историческая привязка для этого места ещё не подтверждена. Реконструкцию можно открыть в 3D.</string>
+    <string name="geo_not_configured">Сервис исторической привязки недоступен в этой сборке. Реконструкцию можно открыть в 3D.</string>
+    <string name="geo_consent">Для этой сессии Google будет обрабатывать данные датчиков устройства, включая данные камеры и геолокации. Обработка данных Сервисами Google Play для AR регулируется Политикой конфиденциальности Google.</string>
+    <string name="geo_data_details">Как обрабатываются данные</string>
+    <string name="geo_privacy_policy">Политика конфиденциальности Google</string>
+    <string name="geo_link_failed">Не удалось открыть ссылку.</string>
+    <string name="geo_continue">Продолжить</string>
+    <string name="geo_permission">Разрешите точную геолокацию, чтобы показать реконструкцию на историческом месте.</string>
+    <string name="geo_allow_location">Разрешить геолокацию</string>
+    <string name="geo_searching">Уточняем положение. Наведите камеру на улицу и медленно поверните телефон.</string>
+    <string name="geo_wait_expired">Пока не удалось уточнить положение. Проверьте геолокацию и подключение к интернету.</string>
+    <string name="geo_outside_viewpoint">Вы вне зоны просмотра AR для этого места.</string>
+    <string name="geo_confirmed">Историческое положение найдено.</string>
+    <string name="geo_lost">Привязка потеряна. Наведите камеру на окружающие здания, чтобы восстановить её.</string>
+    <string name="geo_unsupported">На этом устройстве недоступна историческая привязка в AR.</string>
+    <string name="geo_service_error">Сервис исторической привязки недоступен. Попробуйте ещё раз.</string>
 </resources>

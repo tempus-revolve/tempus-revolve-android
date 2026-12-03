@@ -121,7 +121,7 @@ internal fun LocationCard(
                     SourceLink(stringResource(R.string.source_link_label, index + 1, host)) { openSource(url) }
                 }
             }
-            if (location.hasAr) TextButton(onClick = onReport) { Text(stringResource(R.string.ar_report)) }
+            if (location.reconstruction != null) TextButton(onClick = onReport) { Text(stringResource(R.string.ar_report)) }
         }
         if (location.reconstruction != null) {
             HorizontalDivider()
@@ -129,11 +129,9 @@ internal fun LocationCard(
                 Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                if (location.hasAr) {
-                    ArchiveAction(stringResource(R.string.open_ar), onOpenAr, Modifier.fillMaxWidth())
-                }
+                ArchiveAction(stringResource(R.string.open_ar), onOpenAr, Modifier.fillMaxWidth())
                 ArchiveAction(
-                    stringResource(R.string.open_viewer), onOpenViewer, Modifier.fillMaxWidth(), secondary = location.hasAr
+                    stringResource(R.string.open_viewer), onOpenViewer, Modifier.fillMaxWidth(), secondary = true
                 )
             }
         }
