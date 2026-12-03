@@ -45,25 +45,35 @@ import io.github.sceneview.rememberModelLoader
 import kotlin.math.cos
 import kotlin.math.sin
 
-private const val ModelScale = 2f / 45f
-private const val InitialAzimuth = 24f
+private const val PreviewSize = 2f
 private const val InitialElevation = 21f
 private const val InitialDistance = 4.2f
+private const val InitialWideModelDistance = 4.8f
 private const val MinDistance = 2f
 private const val MaxDistance = 7f
 
 @Composable
-internal fun TheatreViewer(location: HistoricLocation, onBack: () -> Unit) {
+internal fun LocationViewer(
+    location: HistoricLocation,
+    reconstruction: BundledReconstruction,
+    onBack: () -> Unit
+) {
     val engine = rememberEngine()
     val modelLoader = rememberModelLoader(engine)
     val camera = rememberCameraNode(engine)
     var attempts by remember { mutableIntStateOf(0) }
-    val model = remember(modelLoader, attempts) {
-        runCatching { modelLoader.createModelInstance(THEATRE_MODEL_ASSET) }.getOrNull()
+    val model = remember(modelLoader, reconstruction, attempts) {
+        runCatching { modelLoader.createModelInstance(reconstruction.assetPath) }.getOrNull()
     }
-    var azimuth by rememberSaveable { mutableFloatStateOf(InitialAzimuth) }
+    val modelScale = PreviewSize / reconstruction.longestDimension
+    val initialDistance = if (reconstruction.widthMetres == reconstruction.longestDimension) {
+        InitialWideModelDistance
+    } else {
+        InitialDistance
+    }
+    var azimuth by rememberSaveable { mutableFloatStateOf(reconstruction.previewAzimuth) }
     var elevation by rememberSaveable { mutableFloatStateOf(InitialElevation) }
-    var distance by rememberSaveable { mutableFloatStateOf(InitialDistance) }
+    var distance by rememberSaveable { mutableFloatStateOf(initialDistance) }
     var viewportAspect by remember { mutableFloatStateOf(1f) }
     val enlargedText = LocalDensity.current.fontScale >= 1.6f
     val context = LocalContext.current
@@ -140,8 +150,8 @@ internal fun TheatreViewer(location: HistoricLocation, onBack: () -> Unit) {
                     ModelNode(
                         modelInstance = model,
                         autoAnimate = false,
-                        scale = Scale(ModelScale),
-                        position = Position(0f, -8.17f * ModelScale, 0f)
+                        scale = Scale(modelScale),
+                        position = Position(0f, -reconstruction.heightMetres * modelScale / 2f, 0f)
                     )
                 }
             }
@@ -155,9 +165,9 @@ internal fun TheatreViewer(location: HistoricLocation, onBack: () -> Unit) {
                 ArchiveAction(
                     stringResource(if (enlargedText) R.string.viewer_reset_short else R.string.viewer_reset),
                     {
-                        azimuth = InitialAzimuth
+                        azimuth = reconstruction.previewAzimuth
                         elevation = InitialElevation
-                        distance = InitialDistance
+                        distance = initialDistance
                     },
                     Modifier.weight(1f), secondary = true
                 )

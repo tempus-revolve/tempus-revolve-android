@@ -106,7 +106,7 @@ class MainActivity : ComponentActivity() {
         diagnostics.record("app_started")
         screen = when {
             requestedInstall -> Screen.Installing
-            selectedLocation?.hasAr == true && savedInstanceState?.getBoolean("viewerOpen") == true -> Screen.Viewer
+            selectedLocation?.reconstruction != null && savedInstanceState?.getBoolean("viewerOpen") == true -> Screen.Viewer
             selectedLocation != null -> Screen.Card
             else -> Screen.Map
         }
@@ -133,7 +133,9 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
                         }
-                        Screen.Viewer -> selectedLocation?.let { TheatreViewer(it, ::openCard) }
+                        Screen.Viewer -> selectedLocation?.let { location ->
+                            location.reconstruction?.let { LocationViewer(location, it, ::openCard) }
+                        }
                         Screen.Ar -> key(sceneAttempt) {
                             TheatreArScene(
                                 location = checkNotNull(selectedLocation),
@@ -242,7 +244,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun openViewer() {
-        if (selectedLocation?.hasAr != true) return
+        if (selectedLocation?.reconstruction == null) return
         checkGeneration++
         readyForInstall = false
         requestedInstall = false

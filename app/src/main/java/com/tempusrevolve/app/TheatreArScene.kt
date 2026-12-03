@@ -82,7 +82,7 @@ import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-internal const val THEATRE_MODEL_ASSET = "models/dunderski_theatre.glb"
+private const val THEATRE_MODEL_ASSET = "models/$THEATRE_MODEL_FILE"
 
 @Composable
 internal fun TheatreArScene(

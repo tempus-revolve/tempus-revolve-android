@@ -33,18 +33,20 @@ internal data class HistoricLocation(
     val fact: String,
     val images: List<ArchiveImage>,
     val sources: List<String>,
-    val modelStatus: String
+    val reconstruction: BundledReconstruction?
 ) {
-    val hasAr: Boolean get() = id == "dunderski-theatre" && modelStatus == "existing"
+    val hasAr: Boolean get() = reconstruction?.fileName == THEATRE_MODEL_FILE
 }
 
 internal fun loadNoviSadLocations(assets: AssetManager): List<HistoricLocation> {
     val catalog = assets.open("catalog/cards.ru.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
+    val modelFiles = assets.list("models").orEmpty().toSet()
     return JSONObject(catalog).getJSONArray("places").entries { index ->
         val place = getJSONObject(index)
+        val id = place.getString("id")
         val point = place.getJSONObject("mapPoint")
         HistoricLocation(
-            id = place.getString("id"),
+            id = id,
             name = place.getString("title"),
             localTitle = place.getString("localTitle"),
             period = place.getString("period"),
@@ -65,7 +67,7 @@ internal fun loadNoviSadLocations(assets: AssetManager): List<HistoricLocation> 
                 ArchiveImage(image.getString("label"), url, bundled)
             },
             sources = place.getJSONArray("sources").entries { getString(it) },
-            modelStatus = place.getString("modelStatus")
+            reconstruction = BundledReconstructions[id]?.takeIf { it.fileName in modelFiles }
         )
     }
 }

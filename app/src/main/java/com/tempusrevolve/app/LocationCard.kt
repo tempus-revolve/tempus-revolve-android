@@ -97,9 +97,9 @@ internal fun LocationCard(
             Text(location.fact, style = MaterialTheme.typography.bodyMedium)
             Surface(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f), shape = MaterialTheme.shapes.medium) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (location.hasAr) {
+                    if (location.reconstruction != null) {
                         Text(stringResource(R.string.model_title), style = MaterialTheme.typography.titleMedium)
-                        Text(stringResource(R.string.model_notes), style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(location.reconstruction.notes), style = MaterialTheme.typography.bodyMedium)
                     } else {
                         Text(stringResource(R.string.model_unavailable), style = MaterialTheme.typography.bodyMedium)
                     }
@@ -123,14 +123,18 @@ internal fun LocationCard(
             }
             if (location.hasAr) TextButton(onClick = onReport) { Text(stringResource(R.string.ar_report)) }
         }
-        if (location.hasAr) {
+        if (location.reconstruction != null) {
             HorizontalDivider()
             Column(
                 Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                ArchiveAction(stringResource(R.string.open_ar), onOpenAr, Modifier.fillMaxWidth())
-                ArchiveAction(stringResource(R.string.open_viewer), onOpenViewer, Modifier.fillMaxWidth(), secondary = true)
+                if (location.hasAr) {
+                    ArchiveAction(stringResource(R.string.open_ar), onOpenAr, Modifier.fillMaxWidth())
+                }
+                ArchiveAction(
+                    stringResource(R.string.open_viewer), onOpenViewer, Modifier.fillMaxWidth(), secondary = location.hasAr
+                )
             }
         }
     }
