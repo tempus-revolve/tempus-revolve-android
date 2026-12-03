@@ -4,6 +4,12 @@
     <string name="map_title">Нови-Сад</string>
     <string name="map_unavailable">Карта недоступна. Откройте место из списка.</string>
     <string name="back_to_map">К карте</string>
+    <string name="model_unavailable">3D-модель пока недоступна.</string>
+    <string name="archive_links_title">Архивные изображения</string>
+    <string name="source_link_label">%1$d. %2$s</string>
+    <string name="photo_church_credit">Архив Neusatz · 1963 ↗</string>
+    <string name="photo_railway_platform_credit">Национальная библиотека Сеченьи · 1900 ↗</string>
+    <string name="photo_railway_forecourt_credit">Музей Земплена · 1896–1918 ↗</string>
     <string name="theatre_name">Театр Дунджерского</string>
     <string name="theatre_place">Нови-Сад · 1895–1928</string>
     <string name="theatre_history">Лазар Дунджерский построил театр во дворе нынешнего отеля «Воеводина» и в 1895 году передал его Сербскому народному театру. Зал вмещал около 600 зрителей. В ночь с 22 на 23 января 1928 года здание уничтожил пожар.</string>

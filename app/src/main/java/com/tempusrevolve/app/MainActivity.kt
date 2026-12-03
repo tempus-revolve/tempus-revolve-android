@@ -55,6 +55,7 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private var screen by mutableStateOf(Screen.Map)
+    private val locations by lazy { loadNoviSadLocations(assets) }
     private var selectedLocation by mutableStateOf<HistoricLocation?>(null)
     private var sceneAttempt by mutableIntStateOf(0)
     private var checkGeneration = 0
@@ -99,7 +100,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val locationId = savedInstanceState?.getString("locationId")
-        selectedLocation = NoviSadLocations.firstOrNull { it.id == locationId }
+        selectedLocation = locations.firstOrNull { it.id == locationId }
         requestedInstall = selectedLocation != null && savedInstanceState?.getBoolean("requestedInstall") == true
         askedForCamera = savedInstanceState?.getBoolean("askedForCamera") == true
         reportOpen = savedInstanceState?.getBoolean("reportOpen") == true
@@ -126,7 +127,7 @@ class MainActivity : ComponentActivity() {
                 Surface(Modifier.fillMaxSize()) {
                     when (screen) {
                         Screen.Map -> mapState.SaveableStateProvider("map") {
-                            NoviSadMap(onOpenLocation = ::openLocation)
+                            NoviSadMap(locations = locations, onOpenLocation = ::openLocation)
                         }
                         Screen.Card -> selectedLocation?.let { location ->
                             LocationCard(

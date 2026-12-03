@@ -1,5 +1,7 @@
 package com.tempusrevolve.app
 
+import android.net.Uri
+
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -73,36 +75,48 @@ internal fun LocationCard(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Text(
-                stringResource(location.placeAndPeriod),
+                location.period,
                 color = MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.labelLarge
             )
             Text(
-                stringResource(location.name),
+                location.name,
                 style = MaterialTheme.typography.displaySmall.copy(fontFamily = FontFamily.Serif, lineHeight = 40.sp)
             )
-            if (location.photos.isNotEmpty()) LocationPhotoGallery(location.photos, openSource)
-            Text(stringResource(location.history), style = MaterialTheme.typography.bodyLarge)
-            location.modelNotes?.let { notes ->
-                Surface(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f), shape = MaterialTheme.shapes.medium) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(location.localTitle, style = MaterialTheme.typography.titleMedium)
+            Text(location.mapLabel, style = MaterialTheme.typography.bodyMedium)
+            location.mapNote?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            location.mapPoint.attribution?.let { attribution ->
+                SourceLink(attribution) { openSource(location.mapPoint.source) }
+            }
+            val photos = location.images.filter { it.bundled != null }
+            if (photos.isNotEmpty()) LocationPhotoGallery(photos, openSource)
+            Text(location.summary, style = MaterialTheme.typography.bodyLarge)
+            Text(location.fact, style = MaterialTheme.typography.bodyMedium)
+            Surface(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f), shape = MaterialTheme.shapes.medium) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (location.hasAr) {
                         Text(stringResource(R.string.model_title), style = MaterialTheme.typography.titleMedium)
-                        Text(stringResource(notes), style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(R.string.model_notes), style = MaterialTheme.typography.bodyMedium)
+                    } else {
+                        Text(stringResource(R.string.model_unavailable), style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+            val references = location.images.filter { it.bundled == null }
+            if (references.isNotEmpty()) {
+                Column(Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.archive_links_title), style = MaterialTheme.typography.titleLarge)
+                    references.forEach { image ->
+                        SourceLink(image.label) { openSource(image.source) }
                     }
                 }
             }
             Column(Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.sources_title), style = MaterialTheme.typography.titleLarge)
-                location.sources.forEach { (label, url) ->
-                    Row(
-                        Modifier.fillMaxWidth().clickable { openSource(url) }.padding(vertical = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(stringResource(label), Modifier.weight(1f), color = MaterialTheme.colorScheme.primary)
-                        Text("↗", color = MaterialTheme.colorScheme.primary)
-                    }
-                    HorizontalDivider()
+                location.sources.forEachIndexed { index, url ->
+                    val host = Uri.parse(url).host.orEmpty().removePrefix("www.")
+                    SourceLink(stringResource(R.string.source_link_label, index + 1, host)) { openSource(url) }
                 }
             }
             if (location.hasAr) TextButton(onClick = onReport) { Text(stringResource(R.string.ar_report)) }
@@ -117,7 +131,20 @@ internal fun LocationCard(
 }
 
 @Composable
-private fun LocationPhotoGallery(photos: List<ArchivePhoto>, openSource: (String) -> Unit) {
+private fun SourceLink(label: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, Modifier.weight(1f), color = MaterialTheme.colorScheme.primary)
+        Text("↗", color = MaterialTheme.colorScheme.primary)
+    }
+    HorizontalDivider()
+}
+
+@Composable
+private fun LocationPhotoGallery(photos: List<ArchiveImage>, openSource: (String) -> Unit) {
     val pager = rememberPagerState { photos.size }
     val selected = photos[pager.settledPage]
     Column(Modifier.fillMaxWidth()) {
@@ -127,15 +154,16 @@ private fun LocationPhotoGallery(photos: List<ArchivePhoto>, openSource: (String
                 .clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.onSurface)
         ) { page ->
             val photo = photos[page]
+            val bundled = requireNotNull(photo.bundled)
             Image(
-                painter = painterResource(photo.image),
-                contentDescription = stringResource(photo.description),
+                painter = painterResource(bundled.image),
+                contentDescription = photo.label,
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.fillMaxSize()
             )
         }
         TextButton(onClick = { openSource(selected.source) }) {
-            Text(stringResource(selected.credit))
+            Text(stringResource(requireNotNull(selected.bundled).credit))
         }
     }
 }

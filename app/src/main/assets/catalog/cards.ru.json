@@ -1,0 +1,94 @@
+{
+  "city": "Novi Sad",
+  "locale": "ru",
+  "status": "editorial_draft",
+  "rules": {
+    "mapPoint": "Приблизительная метка каталога. Не использовать как точку обзора, маршрут к объекту или якорь AR.",
+    "arOnSite": "Включать Revolve на месте только после проверки точки обзора и исторического положения на телефоне.",
+    "media": "public_domain_as_labeled означает, что источник маркирует конкретный снимок как Public domain. reference_only означает ссылку без включения копии в сборку."
+  },
+  "places": [
+    {
+      "id": "dunderski-theatre",
+      "title": "Театр Дунджерского",
+      "localTitle": "Dunđerskovo pozorište",
+      "period": "1895–1928",
+      "mapLabel": "Trg slobode 2, двор отеля «Воеводина»",
+      "mapPoint": {"lat": 45.25534, "lon": 19.84465, "source": "https://archive.neusatz.cc/i/02c24dec280f/"},
+      "summary": "Во дворе нынешнего отеля «Воеводина» с 1895 года работал театр Дунджерского. Здесь давали спектакли Сербского национального театра. В январе 1928 года здание сгорело.",
+      "fact": "По описанию театра, зал вмещал около 600 зрителей.",
+      "images": [
+        {"label": "Театр со стороны двора", "url": "https://archive.neusatz.cc/i/02c24dec280f/", "usage": "public_domain_as_labeled"},
+        {"label": "Низкий ракурс со стороны входа", "url": "https://archive.neusatz.cc/i/ce81d81d49ac/", "usage": "public_domain_as_labeled"}
+      ],
+      "sources": ["https://snp.org.rs/enciklopedija/?p=17788", "https://novisad.travel/arhitektura-single/zgrada-hotela-vojvodina/", "https://ns.in.rs/trg-slobode-2/"],
+      "modelStatus": "existing"
+    },
+    {
+      "id": "armenian-church",
+      "title": "Армянская церковь",
+      "localTitle": "Jermenska crkva Svetog Grgura Prosvetitelja",
+      "period": "После восстановления в XIX веке — 1963",
+      "mapLabel": "Бульвар Михайла Пупина, район бывшей церкви",
+      "mapPoint": {"lat": 45.25338, "lon": 19.84343, "source": "https://archive.neusatz.cc/i/444d1ac23df3/"},
+      "summary": "Церковь Святого Григория Просветителя напоминает об армянской общине Нови-Сада. После повреждений 1849 года храм восстановили. В октябре 1963 года его снесли при изменении уличной сети центра.",
+      "fact": "Городской музей посвятил церкви выставку, на которой показал архивные фотографии и предметы, связанные с храмом.",
+      "images": [
+        {"label": "Церковь перед сносом", "url": "https://archive.neusatz.cc/i/444d1ac23df3/", "usage": "public_domain_as_labeled"},
+        {"label": "Фотографии музейной выставки", "url": "https://museumns.rs/lat/jermenska-crkva-u-novom-sadu-izbrisana-bastina/", "usage": "reference_only"}
+      ],
+      "sources": ["https://museumns.rs/lat/jermenska-crkva-u-novom-sadu-izbrisana-bastina/", "https://digitalizacija.ns.rs/lat/jermenska-crkva-sa-okolinom/tab-dkd-fotografije", "https://telok.org/zavrsen-projekat-evropsko-nasledje-lokalna-secanja-digitalna-rekonstrukcija-jermenske-crkve-u-novom-sadu/"],
+      "modelStatus": "planned"
+    },
+    {
+      "id": "old-railway-station",
+      "title": "Старый железнодорожный вокзал",
+      "localTitle": "Stara železnička stanica",
+      "period": "Около 1900 года",
+      "mapLabel": "Район нынешнего Лиманского рынка",
+      "mapPoint": {"lat": 45.24323, "lon": 19.83719, "source": "https://archive.neusatz.cc/i/f438702b49fc/"},
+      "summary": "Первый поезд прибыл в Нови-Сад из Суботицы в 1883 году. Старый вокзал стоял в районе нынешнего Лиманского рынка. После переноса железной дороги основное здание снесли.",
+      "fact": "От комплекса сохранилось здание бывшей железнодорожной почты.",
+      "images": [
+        {"label": "Вокзал со стороны платформы", "url": "https://archive.neusatz.cc/i/f438702b49fc/", "usage": "public_domain_as_labeled"},
+        {"label": "Привокзальная площадь", "url": "https://archive.neusatz.cc/i/48d09400c47b/", "usage": "public_domain_as_labeled"}
+      ],
+      "sources": ["https://archive.neusatz.cc/i/f438702b49fc/", "https://novisad.travel/wp-content/uploads/2024/04/Tramvajem-i-zeleznicom-kroz-Novi-Sad-SRB-CIR-2024.pdf#page=24"],
+      "modelStatus": "planned"
+    },
+    {
+      "id": "old-matica-srpska",
+      "title": "Старая Матица сербская",
+      "localTitle": "Stara zgrada Matice srpske",
+      "period": "1888–1928, годы работы в этом здании",
+      "mapLabel": "Улица Модены у площади Свободы",
+      "mapPoint": {"lat": 45.25534, "lon": 19.84554, "source": "https://www.openstreetmap.org/way/1453079941", "attribution": "© OpenStreetMap contributors"},
+      "mapNote": "Метка у выхода улицы Модены к площади Свободы. Угол установлен по отчёту о находке стены; координата обозначает район на современной карте, а не обмеренный фундамент.",
+      "summary": "Матица сербская занимала дворец Гильминга у площади Свободы с 1888 по 1928 год. В 1950 году дворец снесли при расширении улицы Модены.",
+      "fact": "В 2022 году при работах на улице Модены сообщили о находке остатков здания.",
+      "images": [
+        {"label": "Архивная подборка старого здания", "url": "https://archive.neusatz.cc/s/matica-srpska-old-house/", "usage": "reference_only"},
+        {"label": "Фотографии раскопок на улице Модены", "url": "https://www.021.rs/novi-sad/novosadske-price/308444/foto-iskopavanja-u-modene-otkrila-komad-nekadasnjeg-novog-sada-i-stare-zgrade-matice-srpske", "usage": "reference_only"}
+      ],
+      "sources": ["https://erasedmemory.home.blog/projekat-izbrisano-pamcenje/objekti/stara-zgrada-matice-srpske-na-glavnom-trgu/", "https://www.academia.edu/43084180/Erased_Memory_Visual_Reconstruction_of_the_Disappeared_Architectural_Heritage_of_Novi_Sad", "https://www.021.rs/novi-sad/novosadske-price/308444/foto-iskopavanja-u-modene-otkrila-komad-nekadasnjeg-novog-sada-i-stare-zgrade-matice-srpske"],
+      "modelStatus": "planned"
+    },
+    {
+      "id": "prince-tomislav-bridge",
+      "title": "Мост принца Томислава",
+      "localTitle": "Most kraljevića Tomislava",
+      "period": "1928–1941, первоначальный мост",
+      "mapLabel": "Дунай между Нови-Садом и Петроварадином",
+      "mapPoint": {"lat": 45.25463, "lon": 19.85731, "source": "https://mapcarta.com/W808832911"},
+      "mapNote": "Середина нынешнего моста служит ориентиром каталога. Для просмотра и маршрута нужна отдельно проверенная точка на берегу.",
+      "summary": "Мост принца Томислава соединил Нови-Сад и Петроварадин в 1928 году. Первоначальную переправу разрушили в 1941 году. Архивные открытки сохранили вид строящегося и завершённого моста.",
+      "fact": "Две открытки позволяют сравнить строительство с обликом готовой переправы.",
+      "images": [
+        {"label": "Мост во время строительства", "url": "https://digital.bms.rs/ebiblioteka/publications/view/1044", "usage": "reference_only"},
+        {"label": "Вид готового моста", "url": "https://digital.bms.rs/ebiblioteka/publications/view/25", "usage": "reference_only"}
+      ],
+      "sources": ["https://museumns.rs/ata/akcenti_web.pdf", "https://archive.neusatz.cc/s/prince-tomislav-bridge/", "https://digital.bms.rs/ebiblioteka/publications/view/25"],
+      "modelStatus": "planned"
+    }
+  ]
+}
