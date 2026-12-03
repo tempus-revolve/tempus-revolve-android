@@ -2,8 +2,22 @@
 <resources>
     <string name="app_name">Tempus Revolve</string>
     <string name="map_title">Нови-Сад</string>
+    <string name="map_mode">Карта</string>
+    <string name="list_mode">Список</string>
+    <string name="open_location">Открыть место</string>
+    <string name="locations_title">Места Нови-Сада</string>
+    <string name="next_archive_photo">Следующий архивный вид. Снимок %1$d из %2$d</string>
     <string name="map_unavailable">Карта недоступна. Откройте место из списка.</string>
     <string name="back_to_map">К карте</string>
+    <string name="open_viewer">Посмотреть в 3D</string>
+    <string name="viewer_error">Не удалось открыть встроенную модель.</string>
+    <string name="viewer_gestures">Один палец вращает вид. Два пальца меняют масштаб.</string>
+    <string name="viewer_rotate">Повернуть вид</string>
+    <string name="viewer_rotate_short">Поворот</string>
+    <string name="viewer_reset">Сбросить вид</string>
+    <string name="viewer_reset_short">Сброс</string>
+    <string name="viewer_zoom_in">Приблизить</string>
+    <string name="viewer_zoom_out">Отдалить</string>
     <string name="model_unavailable">3D-модель пока недоступна.</string>
     <string name="archive_links_title">Архивные изображения</string>
     <string name="source_link_label">%1$d. %2$s</string>
@@ -24,7 +38,11 @@
     <string name="source_facade">Архивный вид главного фасада</string>
     <string name="source_research">Исследование и сведения о макете 1960 года</string>
     <string name="source_unavailable">На устройстве не удалось открыть ссылку.</string>
-    <string name="open_ar">Посмотреть в AR</string>
+    <string name="open_ar">Revolve</string>
+    <string name="ar_manual">Ручное размещение</string>
+    <string name="ar_tracking_confirmed">Место размещения удерживается</string>
+    <string name="ar_tracking_lost">Привязка потеряна. Медленно наведите камеру на знакомую поверхность.</string>
+    <string name="ar_today_hint">Вид с камеры. Положение реконструкции сохранено.</string>
     <string name="ar_report">Отчёт об AR</string>
     <string name="report_description">Сохраните файл с версией приложения, моделью телефона и событиями AR. Затем прикрепите его к сообщению о сбое.</string>
     <string name="report_note">Что произошло (необязательно)</string>

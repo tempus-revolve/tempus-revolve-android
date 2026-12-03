@@ -20,13 +20,14 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,16 +36,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun LocationCard(
     location: HistoricLocation,
     onBack: () -> Unit,
     onOpenAr: () -> Unit,
+    onOpenViewer: () -> Unit,
     onReport: () -> Unit
 ) {
     val uriHandler = LocalUriHandler.current
@@ -63,16 +65,16 @@ internal fun LocationCard(
         ) {
             TextButton(onClick = onBack) { Text(stringResource(R.string.back_to_map)) }
             Text(
-                stringResource(R.string.app_name),
+                stringResource(R.string.locations_title),
                 modifier = Modifier.padding(start = 8.dp),
-                style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.primary
             )
         }
         HorizontalDivider()
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(22.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
                 location.period,
@@ -81,16 +83,16 @@ internal fun LocationCard(
             )
             Text(
                 location.name,
-                style = MaterialTheme.typography.displaySmall.copy(fontFamily = FontFamily.Serif, lineHeight = 40.sp)
+                style = MaterialTheme.typography.displaySmall
             )
             Text(location.localTitle, style = MaterialTheme.typography.titleMedium)
+            val photos = location.images.filter { it.bundled != null }
+            if (photos.isNotEmpty()) LocationPhotoGallery(photos, openSource)
             Text(location.mapLabel, style = MaterialTheme.typography.bodyMedium)
             location.mapNote?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             location.mapPoint.attribution?.let { attribution ->
                 SourceLink(attribution) { openSource(location.mapPoint.source) }
             }
-            val photos = location.images.filter { it.bundled != null }
-            if (photos.isNotEmpty()) LocationPhotoGallery(photos, openSource)
             Text(location.summary, style = MaterialTheme.typography.bodyLarge)
             Text(location.fact, style = MaterialTheme.typography.bodyMedium)
             Surface(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f), shape = MaterialTheme.shapes.medium) {
@@ -123,8 +125,12 @@ internal fun LocationCard(
         }
         if (location.hasAr) {
             HorizontalDivider()
-            Button(onClick = onOpenAr, modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 10.dp)) {
-                Text(stringResource(R.string.open_ar), Modifier.padding(vertical = 4.dp))
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                ArchiveAction(stringResource(R.string.open_ar), onOpenAr, Modifier.fillMaxWidth())
+                ArchiveAction(stringResource(R.string.open_viewer), onOpenViewer, Modifier.fillMaxWidth(), secondary = true)
             }
         }
     }
@@ -146,6 +152,7 @@ private fun SourceLink(label: String, onClick: () -> Unit) {
 @Composable
 private fun LocationPhotoGallery(photos: List<ArchiveImage>, openSource: (String) -> Unit) {
     val pager = rememberPagerState { photos.size }
+    val scope = rememberCoroutineScope()
     val selected = photos[pager.settledPage]
     Column(Modifier.fillMaxWidth()) {
         HorizontalPager(
@@ -162,8 +169,19 @@ private fun LocationPhotoGallery(photos: List<ArchiveImage>, openSource: (String
                 modifier = Modifier.fillMaxSize()
             )
         }
-        TextButton(onClick = { openSource(selected.source) }) {
-            Text(stringResource(requireNotNull(selected.bundled).credit))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = { openSource(selected.source) }, modifier = Modifier.weight(1f)) {
+                Text(stringResource(requireNotNull(selected.bundled).credit))
+            }
+            if (photos.size > 1) {
+                val nextLabel = stringResource(R.string.next_archive_photo, pager.settledPage + 1, photos.size)
+                IconButton(
+                    modifier = Modifier.semantics { contentDescription = nextLabel },
+                    onClick = {
+                        scope.launch { pager.animateScrollToPage((pager.settledPage + 1) % photos.size) }
+                    }
+                ) { Text("→", style = MaterialTheme.typography.titleLarge) }
+            }
         }
     }
 }

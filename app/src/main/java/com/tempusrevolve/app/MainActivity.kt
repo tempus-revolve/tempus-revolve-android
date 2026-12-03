@@ -30,7 +30,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -39,7 +38,6 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
@@ -108,43 +106,44 @@ class MainActivity : ComponentActivity() {
         diagnostics.record("app_started")
         screen = when {
             requestedInstall -> Screen.Installing
+            selectedLocation?.hasAr == true && savedInstanceState?.getBoolean("viewerOpen") == true -> Screen.Viewer
             selectedLocation != null -> Screen.Card
             else -> Screen.Map
         }
         enableEdgeToEdge()
         setContent {
-            MaterialTheme(colorScheme = lightColorScheme(
-                primary = Color(0xFF254D40),
-                onPrimary = Color.White,
-                surface = Color(0xFFF8F3E9),
-                onSurface = Color(0xFF212F28),
-                onSurfaceVariant = Color(0xFF4F5D52)
-            )) {
-                val mapState = rememberSaveableStateHolder()
+            ArchiveTheme {
+                val navigationState = rememberSaveableStateHolder()
                 BackHandler(enabled = screen != Screen.Map) {
                     if (screen == Screen.Card) openMap() else openCard()
                 }
-                Surface(Modifier.fillMaxSize()) {
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     when (screen) {
-                        Screen.Map -> mapState.SaveableStateProvider("map") {
+                        Screen.Map -> navigationState.SaveableStateProvider("map") {
                             NoviSadMap(locations = locations, onOpenLocation = ::openLocation)
                         }
                         Screen.Card -> selectedLocation?.let { location ->
-                            LocationCard(
-                                location = location,
-                                onBack = ::openMap,
-                                onOpenAr = ::checkArSupport,
-                                onReport = ::openReport
-                            )
+                            navigationState.SaveableStateProvider(location.id) {
+                                LocationCard(
+                                    location = location,
+                                    onBack = ::openMap,
+                                    onOpenAr = ::checkArSupport,
+                                    onOpenViewer = ::openViewer,
+                                    onReport = ::openReport
+                                )
+                            }
                         }
+                        Screen.Viewer -> selectedLocation?.let { TheatreViewer(it, ::openCard) }
                         Screen.Ar -> key(sceneAttempt) {
                             TheatreArScene(
+                                location = checkNotNull(selectedLocation),
                                 onError = ::handleArError,
                                 onRestart = {
                                     diagnostics.record("ar_restart_requested")
                                     sceneAttempt++
                                 },
                                 onBack = ::openCard,
+                                onOpenViewer = ::openViewer,
                                 diagnostics = diagnostics,
                                 onReport = ::openReport
                             )
@@ -154,7 +153,7 @@ class MainActivity : ComponentActivity() {
                             contentAlignment = Alignment.Center
                         ) {
                             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                                Text(stringResource(R.string.open_ar), style = MaterialTheme.typography.headlineSmall)
+                                Text(stringResource(R.string.open_ar), style = MaterialTheme.typography.displaySmall)
                                 Text(stringResource(screen.message), style = MaterialTheme.typography.bodyLarge)
                                 when (screen) {
                                     Screen.Camera -> Button(onClick = ::requestCamera) {
@@ -166,6 +165,7 @@ class MainActivity : ComponentActivity() {
                                     }
                                     else -> Unit
                                 }
+                                ArchiveAction(stringResource(R.string.open_viewer), ::openViewer, secondary = true)
                                 TextButton(onClick = ::openCard) { Text(stringResource(R.string.back_to_card)) }
                                 TextButton(onClick = ::openReport) { Text(stringResource(R.string.ar_report)) }
                             }
@@ -223,6 +223,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putString("locationId", selectedLocation?.id)
+        outState.putBoolean("viewerOpen", screen == Screen.Viewer)
         outState.putBoolean("requestedInstall", requestedInstall)
         outState.putBoolean("askedForCamera", askedForCamera)
         outState.putBoolean("reportOpen", reportOpen)
@@ -238,6 +239,14 @@ class MainActivity : ComponentActivity() {
     private fun openMap() {
         selectedLocation = null
         screen = Screen.Map
+    }
+
+    private fun openViewer() {
+        if (selectedLocation?.hasAr != true) return
+        checkGeneration++
+        readyForInstall = false
+        requestedInstall = false
+        screen = Screen.Viewer
     }
 
     private fun openCard() {
@@ -319,7 +328,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleArError(error: Exception) {
-        if (screen == Screen.Map || screen == Screen.Card) return
+        if (screen == Screen.Map || screen == Screen.Card || screen == Screen.Viewer) return
         Log.w("TempusRevolve", "AR session failed", error)
         diagnostics.record("ar_error type=${error.javaClass.simpleName}")
         screen = when (error) {
@@ -337,6 +346,7 @@ class MainActivity : ComponentActivity() {
 private enum class Screen(@StringRes val message: Int) {
     Map(R.string.map_title),
     Card(R.string.theatre_name),
+    Viewer(R.string.open_viewer),
     Checking(R.string.checking),
     Installing(R.string.installing),
     Camera(R.string.camera_permission),
