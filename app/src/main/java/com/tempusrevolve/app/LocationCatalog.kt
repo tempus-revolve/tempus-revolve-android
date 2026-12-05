@@ -64,8 +64,10 @@ internal fun loadNoviSadLocations(assets: AssetManager): List<HistoricLocation> 
                 val image = getJSONObject(imageIndex)
                 val url = image.getString("url")
                 val fileName = image.optString("asset")
-                val bundled = fileName.takeIf { it in photoFiles && image.getString("usage") == "reuse_verified" }
-                    ?.let(::BundledImage)
+                val bundled = when (image.getString("usage")) {
+                    "reuse_verified", "public_domain_as_labeled" -> fileName.takeIf { it in photoFiles }?.let(::BundledImage)
+                    else -> null
+                }
                 ArchiveImage(
                     label = image.getString("label"),
                     source = url,
