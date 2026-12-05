@@ -27,6 +27,9 @@
     <string name="revolve_outside_title">Вы вне зоны просмотра</string>
     <string name="revolve_retry_aim">Повторить наведение</string>
     <string name="next_archive_photo">Следующий архивный вид. Снимок %1$d из %2$d</string>
+    <string name="previous_archive_photo">Предыдущий архивный вид. Снимок %1$d из %2$d</string>
+    <string name="photo_credit_link">%1$s ↗</string>
+    <string name="photo_open_in_archive">Открыть фото в архиве</string>
     <string name="offline_map_attribution">© OpenStreetMap contributors</string>
     <string name="back_to_map">К карте</string>
     <string name="open_viewer">Посмотреть в 3D</string>
@@ -36,9 +39,6 @@
     <string name="model_unavailable">3D-модель пока недоступна.</string>
     <string name="archive_links_title">Архивные изображения</string>
     <string name="source_link_label">%1$d. %2$s</string>
-    <string name="photo_church_credit">Архив Neusatz · 1963 ↗</string>
-    <string name="photo_railway_platform_credit">Национальная библиотека Сеченьи · 1900 ↗</string>
-    <string name="photo_railway_forecourt_credit">Музей Земплена · 1896–1918 ↗</string>
     <string name="theatre_name">Театр Дунджерского</string>
     <string name="theatre_place">Нови-Сад · 1895–1928</string>
     <string name="theatre_history">Лазар Дунджерский построил театр во дворе нынешнего отеля «Воеводина» и в 1895 году передал его Сербскому народному театру. Зал вмещал около 600 зрителей. В ночь с 22 на 23 января 1928 года здание уничтожил пожар.</string>
@@ -52,8 +52,6 @@
     <string name="source_encyclopedia">Энциклопедия Сербского народного театра</string>
     <string name="photo_courtyard_description">Чёрно-белая фотография театра и столиков во дворе</string>
     <string name="photo_entrance_description">Раскрашенная открытка с театром, людьми у входа и экипажем</string>
-    <string name="photo_courtyard_credit">Архив Neusatz · 1895 ↗</string>
-    <string name="photo_entrance_credit">Музей Земплена · 1896–1918 ↗</string>
     <string name="source_facade">Архивный вид главного фасада</string>
     <string name="source_research">Исследование и сведения о макете 1960 года</string>
     <string name="source_unavailable">На устройстве не удалось открыть ссылку.</string>

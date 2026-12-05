@@ -1,8 +1,6 @@
 package com.tempusrevolve.app
 
 import android.content.res.AssetManager
-import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -16,10 +14,13 @@ internal data class MapPoint(
 internal data class ArchiveImage(
     val label: String,
     val source: String,
+    val date: String?,
+    val credit: String?,
+    val license: String?,
     val bundled: BundledImage?
 )
 
-internal data class BundledImage(@DrawableRes val image: Int, @StringRes val credit: Int)
+internal data class BundledImage(val fileName: String)
 
 internal data class HistoricLocation(
     val id: String,
@@ -39,6 +40,7 @@ internal data class HistoricLocation(
 internal fun loadNoviSadLocations(assets: AssetManager): List<HistoricLocation> {
     val catalog = assets.open("catalog/cards.ru.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
     val modelFiles = assets.list("models").orEmpty().toSet()
+    val photoFiles = assets.list("archive").orEmpty().toSet()
     return JSONObject(catalog).getJSONArray("places").entries { index ->
         val place = getJSONObject(index)
         val id = place.getString("id")
@@ -61,8 +63,17 @@ internal fun loadNoviSadLocations(assets: AssetManager): List<HistoricLocation> 
             images = place.getJSONArray("images").entries { imageIndex ->
                 val image = getJSONObject(imageIndex)
                 val url = image.getString("url")
-                val bundled = BundledImages[url]?.takeIf { image.getString("usage") == "public_domain_as_labeled" }
-                ArchiveImage(image.getString("label"), url, bundled)
+                val fileName = image.optString("asset")
+                val bundled = fileName.takeIf { it in photoFiles && image.getString("usage") == "reuse_verified" }
+                    ?.let(::BundledImage)
+                ArchiveImage(
+                    label = image.getString("label"),
+                    source = url,
+                    date = image.optString("date").ifBlank { null },
+                    credit = image.optString("credit").ifBlank { null },
+                    license = image.optString("license").ifBlank { null },
+                    bundled = bundled
+                )
             },
             sources = place.getJSONArray("sources").entries { getString(it) },
             reconstruction = BundledReconstructions[id]?.takeIf { it.fileName in modelFiles }
@@ -72,16 +83,3 @@ internal fun loadNoviSadLocations(assets: AssetManager): List<HistoricLocation> 
 
 private inline fun <T> JSONArray.entries(read: JSONArray.(Int) -> T): List<T> =
     List(length()) { index -> read(index) }
-
-private val BundledImages = mapOf(
-    "https://archive.neusatz.cc/i/02c24dec280f/" to
-        BundledImage(R.drawable.theatre_archive_courtyard, R.string.photo_courtyard_credit),
-    "https://archive.neusatz.cc/i/ce81d81d49ac/" to
-        BundledImage(R.drawable.theatre_archive_entrance, R.string.photo_entrance_credit),
-    "https://archive.neusatz.cc/i/444d1ac23df3/" to
-        BundledImage(R.drawable.armenian_church_archive, R.string.photo_church_credit),
-    "https://archive.neusatz.cc/i/f438702b49fc/" to
-        BundledImage(R.drawable.railway_archive_platform, R.string.photo_railway_platform_credit),
-    "https://archive.neusatz.cc/i/48d09400c47b/" to
-        BundledImage(R.drawable.railway_archive_forecourt, R.string.photo_railway_forecourt_credit)
-)

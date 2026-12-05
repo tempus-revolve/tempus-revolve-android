@@ -1,6 +1,5 @@
 package com.tempusrevolve.app
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -246,9 +245,8 @@ private fun MapSelection(location: HistoricLocation, onClick: () -> Unit) {
 private fun MapThumbnail(location: HistoricLocation) {
     val photo = location.images.firstNotNullOfOrNull { it.bundled }
     if (photo != null) {
-        Image(
-            painterResource(photo.image), null, Modifier.size(56.dp).clip(MaterialTheme.shapes.small),
-            contentScale = ContentScale.Crop
-        )
+        Box(Modifier.size(56.dp).clip(MaterialTheme.shapes.small)) {
+            ArchivePhoto(photo, null, Modifier.fillMaxSize(), ContentScale.Crop, thumbnail = true)
+        }
     }
 }

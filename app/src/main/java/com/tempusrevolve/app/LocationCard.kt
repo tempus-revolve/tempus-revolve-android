@@ -3,7 +3,6 @@ package com.tempusrevolve.app
 import android.net.Uri
 import android.widget.Toast
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +25,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -45,7 +45,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -89,7 +88,7 @@ internal fun LocationCard(
                 modifier = Modifier.widthIn(max = 300.dp).semantics { heading() },
                 style = MaterialTheme.typography.displaySmall
             )
-            val photos = location.images.filter { it.bundled != null }
+            val photos = location.images.filter { it.bundled != null || it.date != null }
             if (photos.isNotEmpty()) LocationPhotoGallery(photos, openSource)
             Text(location.summary, style = MaterialTheme.typography.bodyLarge)
             Column {
@@ -118,7 +117,7 @@ internal fun LocationCard(
                     } else {
                         Text(stringResource(R.string.model_unavailable), style = MaterialTheme.typography.bodyMedium)
                     }
-                    val references = location.images.filter { it.bundled == null }
+                    val references = location.images.filter { it.bundled == null && it.date == null }
                     if (references.isNotEmpty()) {
                         Text(stringResource(R.string.archive_links_title), style = MaterialTheme.typography.titleMedium)
                         references.forEach { image -> SourceLink(image.label) { openSource(image.source) } }
@@ -198,41 +197,58 @@ private fun LocationPhotoGallery(photos: List<ArchiveImage>, openSource: (String
     Column(Modifier.fillMaxWidth()) {
         HorizontalPager(
             state = pager,
-            modifier = Modifier.fillMaxWidth().aspectRatio(2.15f)
+            modifier = Modifier.fillMaxWidth().aspectRatio(1.7f)
                 .clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.onSurface)
         ) { page ->
             val photo = photos[page]
-            val bundled = requireNotNull(photo.bundled)
-            Image(
-                painter = painterResource(bundled.image),
-                contentDescription = photo.label,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
+            val bundled = photo.bundled
+            if (bundled != null) {
+                ArchivePhoto(bundled, photo.label, Modifier.fillMaxSize(), ContentScale.Fit)
+            } else {
+                Box(
+                    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).padding(12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    ArchiveAction(stringResource(R.string.photo_open_in_archive), { openSource(photo.source) }, secondary = true)
+                }
+            }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Box(
+            Column(
                 Modifier.weight(1f).clickable { openSource(selected.source) }
-                    .heightIn(min = 48.dp).padding(end = 4.dp),
-                contentAlignment = Alignment.CenterStart
+                    .heightIn(min = 48.dp).padding(end = 4.dp, top = 8.dp, bottom = 8.dp),
+                verticalArrangement = Arrangement.Center
             ) {
+                Text(selected.label, style = MaterialTheme.typography.labelLarge)
                 Text(
-                    stringResource(requireNotNull(selected.bundled).credit),
+                    stringResource(
+                        R.string.photo_credit_link,
+                        listOfNotNull(selected.credit, selected.date, selected.license).joinToString(" · ")
+                    ),
                     color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.labelSmall,
                     textDecoration = TextDecoration.Underline
                 )
             }
             if (photos.size > 1) {
+                val previousLabel = stringResource(R.string.previous_archive_photo, pager.settledPage + 1, photos.size)
                 val nextLabel = stringResource(R.string.next_archive_photo, pager.settledPage + 1, photos.size)
-                TextButton(
-                    modifier = Modifier.semantics { contentDescription = nextLabel }.heightIn(min = 48.dp),
+                IconButton(
+                    modifier = Modifier.size(48.dp),
+                    onClick = {
+                        scope.launch { pager.animateScrollToPage((pager.settledPage + photos.size - 1) % photos.size) }
+                    }
+                ) {
+                    Icon(painterResource(R.drawable.archive_next), previousLabel, Modifier.size(16.dp).rotate(180f))
+                }
+                Text(stringResource(R.string.photo_count, pager.settledPage + 1, photos.size), style = MaterialTheme.typography.labelSmall)
+                IconButton(
+                    modifier = Modifier.size(48.dp),
                     onClick = {
                         scope.launch { pager.animateScrollToPage((pager.settledPage + 1) % photos.size) }
                     }
                 ) {
-                    Text(stringResource(R.string.photo_count, pager.settledPage + 1, photos.size), style = MaterialTheme.typography.labelSmall)
-                    Icon(painterResource(R.drawable.archive_next), null, Modifier.size(16.dp))
+                    Icon(painterResource(R.drawable.archive_next), nextLabel, Modifier.size(16.dp))
                 }
             }
         }
