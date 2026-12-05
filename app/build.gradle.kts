@@ -22,8 +22,8 @@ android {
         applicationId = "com.tempusrevolve.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 25
-        versionName = "0.1.24"
+        versionCode = 26
+        versionName = "0.1.25"
         manifestPlaceholders["mapsApiKey"] = mapsApiKey
         manifestPlaceholders["arCoreApiKey"] = arCoreApiKey
         buildConfigField("boolean", "HAS_MAPS_API_KEY", mapsApiKey.isNotEmpty().toString())

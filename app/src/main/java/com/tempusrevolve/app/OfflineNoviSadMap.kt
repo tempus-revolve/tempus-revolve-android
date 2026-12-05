@@ -55,7 +55,7 @@ private data class CityPath(val kind: String, val path: Path)
 internal fun OfflineNoviSadMap(
     locations: List<HistoricLocation>,
     selectedId: String?,
-    onSelect: (String) -> Unit,
+    onSelect: (HistoricLocation) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val assets = LocalContext.current.assets
@@ -108,7 +108,7 @@ internal fun OfflineNoviSadMap(
                         (point - kilometres).getDistanceSquared()
                     }
                     if (nearest != null && (nearest.value - kilometres).getDistance() * mapScale <= 24.dp.toPx()) {
-                        onSelect(nearest.key.id)
+                        onSelect(nearest.key)
                     }
                 }
             }
@@ -143,7 +143,7 @@ internal fun OfflineNoviSadMap(
                         selected = isSelected
                         role = Role.Button
                         onClick {
-                            onSelect(location.id)
+                            onSelect(location)
                             true
                         }
                     },

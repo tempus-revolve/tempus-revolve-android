@@ -47,6 +47,10 @@ internal fun NoviSadMap(locations: List<HistoricLocation>, onOpenLocation: (Hist
     var showMap by rememberSaveable { mutableStateOf(true) }
     var selectedId by rememberSaveable { mutableStateOf(locations.firstOrNull()?.id) }
     val selected = locations.firstOrNull { it.id == selectedId }
+    val openLocation: (HistoricLocation) -> Unit = { location ->
+        selectedId = location.id
+        onOpenLocation(location)
+    }
     val cameraState = rememberCameraPositionState {
         position = CameraPosition.fromLatLngZoom(LatLng(45.25, 19.847), 13.5f)
     }
@@ -97,7 +101,7 @@ internal fun NoviSadMap(locations: List<HistoricLocation>, onOpenLocation: (Hist
                                     if (location.id == selectedId) BitmapDescriptorFactory.HUE_ORANGE else BitmapDescriptorFactory.HUE_RED
                                 ),
                                 onClick = {
-                                    selectedId = location.id
+                                    openLocation(location)
                                     true
                                 }
                             )
@@ -108,7 +112,7 @@ internal fun NoviSadMap(locations: List<HistoricLocation>, onOpenLocation: (Hist
                 OfflineNoviSadMap(
                     locations = locations,
                     selectedId = selectedId,
-                    onSelect = { selectedId = it },
+                    onSelect = openLocation,
                     modifier = Modifier.fillMaxWidth().weight(1f)
                 )
             }
@@ -141,10 +145,7 @@ internal fun NoviSadMap(locations: List<HistoricLocation>, onOpenLocation: (Hist
                 items(locations, key = { it.id }) { location ->
                     Surface(
                         selected = location.id == selectedId,
-                        onClick = {
-                            selectedId = location.id
-                            onOpenLocation(location)
-                        },
+                        onClick = { openLocation(location) },
                         modifier = Modifier.fillMaxWidth(),
                         color = if (location.id == selectedId) MaterialTheme.colorScheme.secondaryContainer
                             else MaterialTheme.colorScheme.surface
