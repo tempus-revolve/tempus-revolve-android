@@ -8,8 +8,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -31,12 +31,14 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -80,7 +82,7 @@ internal fun OfflineNoviSadMap(
     val pixelsPerKilometre = min(viewport.width / 2.45f, viewport.height / 1.95f).coerceAtLeast(1f) * zoom
     val origin = Offset(viewport.width / 2f, viewport.height / 2f) -
         Offset(centreX, centreY) * pixelsPerKilometre
-    val markerRadius = with(LocalDensity.current) { 17.dp.toPx() }
+    val markerRadius = with(LocalDensity.current) { 24.dp.toPx() }
     val accent = MaterialTheme.colorScheme.primary
     val projectedLocations = remember(locations) {
         locations.associateWith { cityPoint(it.mapPoint.latitude, it.mapPoint.longitude) }
@@ -131,13 +133,20 @@ internal fun OfflineNoviSadMap(
                 }
             }
         }
+        val riverLabel = cityPoint(45.2488, 19.8578) * pixelsPerKilometre + origin
+        Text(
+            stringResource(R.string.map_danube),
+            Modifier.offset { IntOffset(riverLabel.x.roundToInt(), riverLabel.y.roundToInt()) },
+            color = Color(0xFF365F63),
+            style = MaterialTheme.typography.labelLarge.copy(fontStyle = FontStyle.Italic)
+        )
         projectedLocations.forEach { (location, mapPoint) ->
             val isSelected = location.id == selectedId
             val point = mapPoint * pixelsPerKilometre + origin
             Box(
                 Modifier.offset { IntOffset((point.x - markerRadius).roundToInt(), (point.y - markerRadius).roundToInt()) }
                     .zIndex(if (isSelected) 1f else 0f)
-                    .size(34.dp)
+                    .size(48.dp)
                     .semantics {
                         contentDescription = location.name
                         selected = isSelected
@@ -149,13 +158,20 @@ internal fun OfflineNoviSadMap(
                     },
                 contentAlignment = Alignment.Center
             ) {
-                Box(
-                    Modifier.size(if (isSelected) 16.dp else 12.dp).background(Color.White, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(Modifier.size(if (isSelected) 12.dp else 8.dp).background(
-                        if (isSelected) accent else Color(0xFF45574C), CircleShape
-                    ))
+                Canvas(Modifier.size(if (isSelected) 23.dp else 18.dp)) {
+                    val mid = size.width / 2f
+                    val edge = size.width * 0.18f
+                    val body = Path().apply {
+                        moveTo(mid, size.height * 0.91f)
+                        cubicTo(edge, size.height * 0.65f, edge, mid, edge, mid * 0.83f)
+                        cubicTo(edge, 0f, size.width - edge, 0f, size.width - edge, mid * 0.83f)
+                        cubicTo(size.width - edge, mid, size.width - edge, size.height * 0.65f, mid, size.height * 0.91f)
+                        close()
+                    }
+                    val outline = Color(0xFF6A5646)
+                    drawPath(body, if (isSelected) accent else Color(0xFFFFFAF1))
+                    drawPath(body, if (isSelected) Color.White else outline, style = Stroke(width = 1.6.dp.toPx()))
+                    drawCircle(if (isSelected) Color.White else outline, radius = size.width * 0.105f, center = Offset(mid, mid * 0.84f))
                 }
             }
         }

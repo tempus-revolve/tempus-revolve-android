@@ -3,25 +3,9 @@ package com.tempusrevolve.app
 import android.os.SystemClock
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,13 +14,8 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import com.google.ar.core.Anchor
 import com.google.ar.core.Config
 import com.google.ar.core.Earth
@@ -87,8 +66,7 @@ internal fun HistoricalArScene(
     }
     LaunchedEffect(status) { diagnostics.record("historical_ar status=${status.name}") }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(ArchiveCamera)) {
-        val panelHeight = maxHeight * 0.6f
+    Box(Modifier.fillMaxSize().background(ArchiveCamera)) {
         ARSceneView(
             modifier = Modifier.fillMaxSize(),
             surfaceType = SurfaceType.TextureSurface,
@@ -193,56 +171,38 @@ internal fun HistoricalArScene(
             }
         }
 
-        TextButton(
-            onClick = onBack,
-            modifier = Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.safeDrawing).padding(12.dp)
-                .background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.medium)
-        ) { Text(stringResource(R.string.back_to_card)) }
-        Surface(
-            modifier = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(16.dp).fillMaxWidth().heightIn(max = panelHeight),
-            shape = MaterialTheme.shapes.large
-        ) {
-            Column(
-                Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(location.name, style = MaterialTheme.typography.titleMedium)
-                Text(location.period, style = MaterialTheme.typography.labelSmall)
-                Text(
-                    stringResource(if (waitExpired && anchor == null) R.string.geo_wait_expired else status.message),
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                if (anchor != null) {
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                        SegmentedButton(
-                            selected = !showModel, onClick = { showModel = false },
-                            enabled = status == HistoricalArStatus.Confirmed,
-                            shape = SegmentedButtonDefaults.itemShape(0, 2)
-                        ) { Text(stringResource(R.string.modern_view)) }
-                        SegmentedButton(
-                            selected = showModel, onClick = { showModel = true },
-                            enabled = status == HistoricalArStatus.Confirmed,
-                            shape = SegmentedButtonDefaults.itemShape(1, 2)
-                        ) { Text(stringResource(R.string.reconstruction_view)) }
-                    }
-                }
-                if (waitExpired || status == HistoricalArStatus.ServiceError) {
-                    ArchiveAction(stringResource(R.string.retry), onRestart, Modifier.fillMaxWidth())
-                }
-                ArchiveAction(stringResource(R.string.open_viewer), onOpenViewer, Modifier.fillMaxWidth(), secondary = true)
-                TextButton(onClick = onReport) { Text(stringResource(R.string.ar_report)) }
-            }
+        val confirmed = status == HistoricalArStatus.Confirmed
+        val canRetry = waitExpired || status == HistoricalArStatus.ServiceError
+        val instruction = when {
+            confirmed && !showModel -> R.string.ar_today_hint
+            waitExpired && anchor == null -> R.string.geo_wait_expired
+            else -> status.message
         }
+        val retryAction: (@Composable () -> Unit)? = if (canRetry) {
+            { ArchiveAction(stringResource(R.string.revolve_retry_aim), onRestart, Modifier.fillMaxWidth(), secondary = true) }
+        } else null
+        RevolveChrome(
+            location = location,
+            title = stringResource(status.title),
+            instruction = stringResource(instruction),
+            onBack = onBack,
+            onOpenViewer = onOpenViewer,
+            confirmed = confirmed,
+            warning = !confirmed && (waitExpired || status != HistoricalArStatus.Searching),
+            aiming = waiting,
+            showModel = showModel,
+            onComparison = if (confirmed) ({ showModel = it }) else null,
+            onReport = if (canRetry || status == HistoricalArStatus.Unsupported) onReport else null,
+            actions = retryAction
+        )
     }
 }
 
-private enum class HistoricalArStatus(@StringRes val message: Int) {
-    Searching(R.string.geo_searching),
-    OutsideViewpoint(R.string.geo_outside_viewpoint),
-    Confirmed(R.string.geo_confirmed),
-    Lost(R.string.geo_lost),
-    Unsupported(R.string.geo_unsupported),
-    ServiceError(R.string.geo_service_error)
+private enum class HistoricalArStatus(@StringRes val title: Int, @StringRes val message: Int) {
+    Searching(R.string.revolve_search_title, R.string.geo_searching),
+    OutsideViewpoint(R.string.revolve_outside_title, R.string.geo_outside_viewpoint),
+    Confirmed(R.string.revolve_confirmed_title, R.string.revolve_full_scale),
+    Lost(R.string.revolve_lost_title, R.string.geo_lost),
+    Unsupported(R.string.revolve_unavailable_title, R.string.geo_unsupported),
+    ServiceError(R.string.revolve_unavailable_title, R.string.geo_service_error)
 }

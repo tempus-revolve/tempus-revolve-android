@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -28,6 +28,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.sceneview.SceneView
 import io.github.sceneview.SurfaceType
@@ -82,20 +84,21 @@ internal fun LocationViewer(
     }
 
     Column(
-        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 20.dp),
+        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        TextButton(onClick = onBack, modifier = Modifier.align(Alignment.Start)) {
-            Text(stringResource(R.string.back_to_card))
+        ArchiveTopBar(stringResource(R.string.viewer_title), stringResource(R.string.back_to_card), onBack)
+        HorizontalDivider()
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(location.period, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            Text(location.name, Modifier.semantics { heading() }, style = MaterialTheme.typography.displaySmall)
         }
-        Text(location.period, style = MaterialTheme.typography.labelLarge)
-        Text(location.name, style = MaterialTheme.typography.displaySmall)
         if (model == null) {
-            Text(stringResource(R.string.viewer_error), style = MaterialTheme.typography.bodyLarge)
-            ArchiveAction(stringResource(R.string.retry), onClick = { attempts++ }, secondary = true)
+            Text(stringResource(R.string.viewer_error), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.bodyLarge)
+            ArchiveAction(stringResource(R.string.retry), onClick = { attempts++ }, Modifier.padding(horizontal = 20.dp), secondary = true)
         } else {
             Box(
-                Modifier.fillMaxWidth().weight(1f)
+                Modifier.fillMaxWidth().weight(1f).padding(horizontal = 20.dp)
                     .clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surface)
                     .onSizeChanged { if (it.height > 0) viewportAspect = it.width.toFloat() / it.height }
             ) {
@@ -128,7 +131,10 @@ internal fun LocationViewer(
                     }
                 })
             }
-            Text(stringResource(R.string.viewer_gestures), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                stringResource(R.string.viewer_gestures), Modifier.padding(horizontal = 20.dp),
+                style = MaterialTheme.typography.bodyMedium
+            )
             ArchiveAction(
                 stringResource(R.string.viewer_reset),
                 {

@@ -18,8 +18,8 @@
       "summary": "Во дворе нынешнего отеля «Воеводина» с 1895 года работал театр Дунджерского. Здесь давали спектакли Сербского национального театра. В январе 1928 года здание сгорело.",
       "fact": "По описанию театра, зал вмещал около 600 зрителей.",
       "images": [
-        {"label": "Театр со стороны двора", "url": "https://archive.neusatz.cc/i/02c24dec280f/", "usage": "public_domain_as_labeled"},
-        {"label": "Низкий ракурс со стороны входа", "url": "https://archive.neusatz.cc/i/ce81d81d49ac/", "usage": "public_domain_as_labeled"}
+        {"label": "Низкий ракурс со стороны входа", "url": "https://archive.neusatz.cc/i/ce81d81d49ac/", "usage": "public_domain_as_labeled"},
+        {"label": "Театр со стороны двора", "url": "https://archive.neusatz.cc/i/02c24dec280f/", "usage": "public_domain_as_labeled"}
       ],
       "sources": ["https://snp.org.rs/enciklopedija/?p=17788", "https://novisad.travel/arhitektura-single/zgrada-hotela-vojvodina/", "https://ns.in.rs/trg-slobode-2/"],
       "modelStatus": "existing"

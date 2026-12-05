@@ -15,33 +15,30 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
 import com.google.ar.core.ArCoreApk
 import com.google.ar.core.exceptions.CameraNotAvailableException
@@ -133,6 +130,13 @@ class MainActivity : ComponentActivity() {
                 BackHandler(enabled = screen != Screen.Map) {
                     if (screen == Screen.Card) openMap() else openCard()
                 }
+                val lightSystemBars = screen in listOf(Screen.Map, Screen.Card, Screen.Viewer)
+                SideEffect {
+                    WindowCompat.getInsetsController(window, window.decorView).apply {
+                        isAppearanceLightStatusBars = lightSystemBars
+                        isAppearanceLightNavigationBars = lightSystemBars
+                    }
+                }
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     when (screen) {
                         Screen.Map -> navigationState.SaveableStateProvider("map") {
@@ -142,6 +146,7 @@ class MainActivity : ComponentActivity() {
                             navigationState.SaveableStateProvider(location.id) {
                                 LocationCard(
                                     location = location,
+                                    site = historicalSites[location.id],
                                     onBack = ::openMap,
                                     onOpenAr = ::openRevolve,
                                     onOpenViewer = ::openViewer,
@@ -167,43 +172,41 @@ class MainActivity : ComponentActivity() {
                                 onReport = ::openReport
                             )
                         }
-                        else -> Box(
-                            Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(24.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(
-                                Modifier.verticalScroll(rememberScrollState()),
-                                verticalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                Text(stringResource(R.string.open_ar), style = MaterialTheme.typography.displaySmall)
-                                Text(stringResource(screen.message), style = MaterialTheme.typography.bodyLarge)
-                                when (screen) {
-                                    Screen.Camera -> Button(onClick = ::requestCamera) {
-                                        Text(stringResource(R.string.allow_camera))
+                        else -> selectedLocation?.let { location ->
+                            val actions: (@Composable () -> Unit)? = when (screen) {
+                                Screen.Camera -> ({
+                                    ArchiveAction(stringResource(R.string.allow_camera), ::requestCamera, Modifier.fillMaxWidth())
+                                })
+                                Screen.GeoConsent -> ({
+                                    TextButton(onClick = {
+                                        openPolicy("https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data")
+                                    }) { Text(stringResource(R.string.geo_data_details)) }
+                                    TextButton(onClick = { openPolicy("https://policies.google.com/privacy") }) {
+                                        Text(stringResource(R.string.geo_privacy_policy))
                                     }
-                                    Screen.GeoConsent -> {
-                                        TextButton(onClick = {
-                                            openPolicy("https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data")
-                                        }) { Text(stringResource(R.string.geo_data_details)) }
-                                        TextButton(onClick = { openPolicy("https://policies.google.com/privacy") }) {
-                                            Text(stringResource(R.string.geo_privacy_policy))
-                                        }
-                                        Button(onClick = ::acceptGeospatialConsent) {
-                                            Text(stringResource(R.string.geo_continue))
-                                        }
-                                    }
-                                    Screen.GeoPermission -> Button(onClick = ::requestLocation) {
-                                        Text(stringResource(R.string.geo_allow_location))
-                                    }
-                                    Screen.CheckFailed, Screen.InstallFailed, Screen.CameraUnavailable,
-                                    Screen.NoCameraFrames, Screen.ArFailed -> Button(onClick = ::retry) {
-                                        Text(stringResource(R.string.retry))
-                                    }
-                                    else -> Unit
-                                }
-                                ArchiveAction(stringResource(R.string.open_viewer), ::openViewer, secondary = true)
-                                TextButton(onClick = ::openCard) { Text(stringResource(R.string.back_to_card)) }
-                                TextButton(onClick = ::openReport) { Text(stringResource(R.string.ar_report)) }
+                                    ArchiveAction(stringResource(R.string.geo_continue), ::acceptGeospatialConsent, Modifier.fillMaxWidth())
+                                })
+                                Screen.GeoPermission -> ({
+                                    ArchiveAction(stringResource(R.string.geo_allow_location), ::requestLocation, Modifier.fillMaxWidth())
+                                })
+                                Screen.CheckFailed, Screen.InstallFailed, Screen.CameraUnavailable,
+                                Screen.NoCameraFrames, Screen.ArFailed -> ({
+                                    ArchiveAction(stringResource(R.string.retry), ::retry, Modifier.fillMaxWidth())
+                                })
+                                else -> null
+                            }
+                            val preparing = screen == Screen.Checking || screen == Screen.Installing || screen == Screen.GeoConsent
+                            Box(Modifier.fillMaxSize().background(ArchiveCamera)) {
+                                RevolveChrome(
+                                    location = location,
+                                    title = stringResource(if (preparing) R.string.open_ar else R.string.revolve_unavailable_title),
+                                    instruction = stringResource(screen.message),
+                                    onBack = ::openCard,
+                                    onOpenViewer = ::openViewer,
+                                    warning = !preparing,
+                                    onReport = if (preparing) null else ::openReport,
+                                    actions = actions
+                                )
                             }
                         }
                     }

@@ -1,9 +1,17 @@
 package com.tempusrevolve.app
 
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Shapes
@@ -11,8 +19,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -69,13 +81,39 @@ internal fun ArchiveAction(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    secondary: Boolean = false
+    secondary: Boolean = false,
+    @DrawableRes icon: Int? = null
 ) {
     val target = modifier.heightIn(min = 48.dp)
     val padding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
     if (secondary) {
-        OutlinedButton(onClick, target, enabled = enabled, shape = ActionShape, contentPadding = padding) { Text(label) }
+        OutlinedButton(onClick, target, enabled = enabled, shape = ActionShape, contentPadding = padding) {
+            ArchiveActionLabel(label, icon)
+        }
     } else {
-        Button(onClick, target, enabled = enabled, shape = ActionShape, contentPadding = padding) { Text(label) }
+        Button(onClick, target, enabled = enabled, shape = ActionShape, contentPadding = padding) {
+            ArchiveActionLabel(label, icon)
+        }
+    }
+}
+
+@Composable
+internal fun ArchiveActionLabel(label: String, @DrawableRes icon: Int? = null) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (icon != null) Icon(painterResource(icon), null, Modifier.size(18.dp))
+        Text(label)
+    }
+}
+
+@Composable
+internal fun ArchiveTopBar(title: String, backLabel: String, onBack: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
+            Icon(painterResource(R.drawable.archive_back), backLabel, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Text(title, Modifier.padding(end = 12.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
     }
 }
