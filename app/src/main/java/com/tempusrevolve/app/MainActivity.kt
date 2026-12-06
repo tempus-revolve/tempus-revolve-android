@@ -35,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,7 +54,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
-    private var screen by mutableStateOf(Screen.Card)
+    private var screen by mutableStateOf(Screen.Map)
+    private var selectedLocation by mutableStateOf<HistoricLocation?>(null)
     private var sceneAttempt by mutableIntStateOf(0)
     private var checkGeneration = 0
     private var readyForInstall = false
@@ -96,12 +98,18 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        requestedInstall = savedInstanceState?.getBoolean("requestedInstall") == true
+        val locationId = savedInstanceState?.getString("locationId")
+        selectedLocation = NoviSadLocations.firstOrNull { it.id == locationId }
+        requestedInstall = selectedLocation != null && savedInstanceState?.getBoolean("requestedInstall") == true
         askedForCamera = savedInstanceState?.getBoolean("askedForCamera") == true
         reportOpen = savedInstanceState?.getBoolean("reportOpen") == true
         reportNote = savedInstanceState?.getString("reportNote").orEmpty()
         diagnostics.record("app_started")
-        screen = if (requestedInstall) Screen.Installing else Screen.Card
+        screen = when {
+            requestedInstall -> Screen.Installing
+            selectedLocation != null -> Screen.Card
+            else -> Screen.Map
+        }
         enableEdgeToEdge()
         setContent {
             MaterialTheme(colorScheme = lightColorScheme(
@@ -111,10 +119,23 @@ class MainActivity : ComponentActivity() {
                 onSurface = Color(0xFF212F28),
                 onSurfaceVariant = Color(0xFF4F5D52)
             )) {
-                BackHandler(enabled = screen != Screen.Card, onBack = ::openCard)
+                val mapState = rememberSaveableStateHolder()
+                BackHandler(enabled = screen != Screen.Map) {
+                    if (screen == Screen.Card) openMap() else openCard()
+                }
                 Surface(Modifier.fillMaxSize()) {
                     when (screen) {
-                        Screen.Card -> TheatreCard(onOpenAr = ::checkArSupport, onReport = ::openReport)
+                        Screen.Map -> mapState.SaveableStateProvider("map") {
+                            NoviSadMap(onOpenLocation = ::openLocation)
+                        }
+                        Screen.Card -> selectedLocation?.let { location ->
+                            LocationCard(
+                                location = location,
+                                onBack = ::openMap,
+                                onOpenAr = ::checkArSupport,
+                                onReport = ::openReport
+                            )
+                        }
                         Screen.Ar -> key(sceneAttempt) {
                             TheatreArScene(
                                 onError = ::handleArError,
@@ -200,11 +221,22 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("locationId", selectedLocation?.id)
         outState.putBoolean("requestedInstall", requestedInstall)
         outState.putBoolean("askedForCamera", askedForCamera)
         outState.putBoolean("reportOpen", reportOpen)
         outState.putString("reportNote", reportNote)
         super.onSaveInstanceState(outState)
+    }
+
+    private fun openLocation(location: HistoricLocation) {
+        selectedLocation = location
+        screen = Screen.Card
+    }
+
+    private fun openMap() {
+        selectedLocation = null
+        screen = Screen.Map
     }
 
     private fun openCard() {
@@ -286,7 +318,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleArError(error: Exception) {
-        if (screen == Screen.Card) return
+        if (screen == Screen.Map || screen == Screen.Card) return
         Log.w("TempusRevolve", "AR session failed", error)
         diagnostics.record("ar_error type=${error.javaClass.simpleName}")
         screen = when (error) {
@@ -302,6 +334,7 @@ class MainActivity : ComponentActivity() {
 }
 
 private enum class Screen(@StringRes val message: Int) {
+    Map(R.string.map_title),
     Card(R.string.theatre_name),
     Checking(R.string.checking),
     Installing(R.string.installing),

@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Tempus Revolve</string>
+    <string name="map_title">Нови-Сад</string>
+    <string name="map_unavailable">Карта недоступна. Откройте место из списка.</string>
+    <string name="back_to_map">К карте</string>
     <string name="theatre_name">Театр Дунджерского</string>
     <string name="theatre_place">Нови-Сад · 1895–1928</string>
     <string name="theatre_history">Лазар Дунджерский построил театр во дворе нынешнего отеля «Воеводина» и в 1895 году передал его Сербскому народному театру. Зал вмещал около 600 зрителей. В ночь с 22 на 23 января 1928 года здание уничтожил пожар.</string>
