@@ -4,4 +4,5 @@
 .idea/
 **/build/
 local.properties
+app/src/localGeospatial/assets/
 *.iml

@@ -1,57 +1,109 @@
 package com.tempusrevolve.app
 
-import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
+import android.content.res.AssetManager
+import org.json.JSONArray
+import org.json.JSONObject
 
-internal data class MapPoint(val latitude: Double, val longitude: Double)
-
-internal data class ArchivePhoto(
-    @DrawableRes val image: Int,
-    @StringRes val description: Int,
-    @StringRes val credit: Int,
-    val source: String
+internal data class MapPoint(
+    val latitude: Double,
+    val longitude: Double,
+    val source: String,
+    val attribution: String?
 )
+
+internal data class ArchiveImage(
+    val label: String,
+    val source: String,
+    val date: String?,
+    val credit: String?,
+    val license: String?,
+    val bundled: BundledImage?
+)
+
+internal data class BundledImage(val fileName: String)
 
 internal data class HistoricLocation(
     val id: String,
-    @StringRes val name: Int,
+    val name: String,
+    val localTitle: String,
+    val period: String,
+    val mapLabel: String,
     val mapPoint: MapPoint,
-    @StringRes val placeAndPeriod: Int,
-    @StringRes val history: Int,
-    val photos: List<ArchivePhoto>,
-    val sources: List<Pair<Int, String>>,
-    @StringRes val modelNotes: Int? = null,
-    val hasAr: Boolean = false
+    val mapNote: String?,
+    val summary: String,
+    val fact: String,
+    val images: List<ArchiveImage>,
+    val sources: List<String>,
+    val reconstruction: BundledReconstruction?
 )
 
-internal val NoviSadLocations = listOf(
-    HistoricLocation(
-        id = "dunderski-theatre",
-        name = R.string.theatre_name,
-        // Approximate map pin at the present-day Hotel Vojvodina. AR has its own local anchor.
-        mapPoint = MapPoint(45.254606, 19.845114),
-        placeAndPeriod = R.string.theatre_place,
-        history = R.string.theatre_history,
-        photos = listOf(
-            ArchivePhoto(
-                R.drawable.theatre_archive_courtyard,
-                R.string.photo_courtyard_description,
-                R.string.photo_courtyard_credit,
-                "https://archive.neusatz.cc/i/02c24dec280f/"
-            ),
-            ArchivePhoto(
-                R.drawable.theatre_archive_entrance,
-                R.string.photo_entrance_description,
-                R.string.photo_entrance_credit,
-                "https://archive.neusatz.cc/i/ce81d81d49ac/"
-            )
-        ),
-        sources = listOf(
-            R.string.source_encyclopedia to "https://snp.org.rs/enciklopedija/?p=17788",
-            R.string.source_facade to "https://archive.neusatz.cc/i/ac195f71abc9/",
-            R.string.source_research to "https://erasedmemory.home.blog/projekat-izbrisano-pamcenje/objekti/pozoriste-dunderskih/"
-        ),
-        modelNotes = R.string.model_notes,
-        hasAr = true
+internal const val LIBERTY_TEST_ID = "statue-of-liberty-test"
+
+internal fun loadLibertyTestLocation(assets: AssetManager, site: HistoricalSite): HistoricLocation? {
+    val model = BundledReconstruction("statue-of-liberty-test.glb", 0.63f, 2f, 0.64f, R.string.liberty_test_model_notes)
+    if (model.fileName !in assets.list("models").orEmpty()) return null
+    val source = "https://mint.gg/free-3d-models/statue-of-liberty"
+    return HistoricLocation(
+        id = LIBERTY_TEST_ID,
+        name = "Статуя Свободы · AR-тест",
+        localTitle = "Statue of Liberty",
+        period = "Полевая проверка Geospatial",
+        mapLabel = "Локальная тестовая площадка",
+        mapPoint = MapPoint(site.latitude, site.longitude, source, null),
+        mapNote = null,
+        summary = "Тестовая копия высотой 2 м. Открой Revolve со второй метки и направь камеру к первой.",
+        fact = "Проверь, остаётся ли основание на месте при движении и повторном запуске.",
+        images = emptyList(),
+        sources = listOf(source),
+        reconstruction = model
     )
-)
+}
+
+internal fun loadNoviSadLocations(assets: AssetManager): List<HistoricLocation> {
+    val catalog = assets.open("catalog/cards.ru.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
+    val modelFiles = assets.list("models").orEmpty().toSet()
+    val photoFiles = assets.list("archive").orEmpty().toSet()
+    return JSONObject(catalog).getJSONArray("places").entries { index ->
+        val place = getJSONObject(index)
+        val id = place.getString("id")
+        val point = place.getJSONObject("mapPoint")
+        HistoricLocation(
+            id = id,
+            name = place.getString("title"),
+            localTitle = place.getString("localTitle"),
+            period = place.getString("period"),
+            mapLabel = place.getString("mapLabel"),
+            mapPoint = MapPoint(
+                latitude = point.getDouble("lat"),
+                longitude = point.getDouble("lon"),
+                source = point.getString("source"),
+                attribution = point.optString("attribution").ifBlank { null }
+            ),
+            mapNote = place.optString("mapNote").ifBlank { null },
+            summary = place.getString("summary"),
+            fact = place.getString("fact"),
+            images = place.getJSONArray("images").entries { imageIndex ->
+                val image = getJSONObject(imageIndex)
+                val url = image.getString("url")
+                val fileName = image.optString("asset")
+                val bundled = when (image.getString("usage")) {
+                    "reuse_verified", "public_domain_as_labeled" -> fileName.takeIf { it in photoFiles }?.let(::BundledImage)
+                    else -> null
+                }
+                ArchiveImage(
+                    label = image.getString("label"),
+                    source = url,
+                    date = image.optString("date").ifBlank { null },
+                    credit = image.optString("credit").ifBlank { null },
+                    license = image.optString("license").ifBlank { null },
+                    bundled = bundled
+                )
+            },
+            sources = place.getJSONArray("sources").entries { getString(it) },
+            reconstruction = BundledReconstructions[id]?.takeIf { it.fileName in modelFiles }
+        )
+    }
+}
+
+private inline fun <T> JSONArray.entries(read: JSONArray.(Int) -> T): List<T> =
+    List(length()) { index -> read(index) }

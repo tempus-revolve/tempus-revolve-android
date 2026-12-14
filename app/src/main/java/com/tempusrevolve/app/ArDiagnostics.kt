@@ -52,6 +52,10 @@ internal class ArDiagnostics private constructor(private val context: Context) {
             writer.appendLine("App: ${packageVersion(context.packageName)}")
             writer.appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}")
             writer.appendLine("Google Play Services for AR: ${packageVersion("com.google.ar.core")}")
+            if (BuildConfig.GEOSPATIAL_FIELD_TEST) {
+                writer.appendLine("Field depth probes: model/scene/scene-minus-model, in metres; each probe samples one pixel.")
+                writer.appendLine("Anchor east/north offsets are ARCore estimates relative to the configured target.")
+            }
             if (note.isNotBlank()) {
                 writer.appendLine()
                 writer.appendLine("User note:")
@@ -73,7 +77,7 @@ internal class ArDiagnostics private constructor(private val context: Context) {
     }
 
     companion object {
-        private const val MAX_LOG_BYTES = 32 * 1024L
+        private const val MAX_LOG_BYTES = 64 * 1024L
         private var instance: ArDiagnostics? = null
 
         @Synchronized

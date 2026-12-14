@@ -1,0 +1,146 @@
+{
+  "city": "Novi Sad",
+  "locale": "ru",
+  "status": "editorial_draft",
+  "rules": {
+    "mapPoint": "Приблизительная метка каталога. Не использовать как точку обзора, маршрут к объекту или якорь AR.",
+    "arOnSite": "Включать Revolve на месте только после проверки точки обзора и исторического положения на телефоне.",
+    "media": "Кадры с явной отметкой Public domain (public_domain_as_labeled) можно включать в карусель и сборку при отсутствии известного ограничения на распространение конкретной копии. Сохранять ссылку на архив и доступный кредит. Отсутствие названия исходного собрания само по себе не мешает включению. reference_only означает ссылку без включения копии в сборку. reuse_verified применяется для копий с отдельно проверенными условиями. Датированные кадры со ссылками доступны из карусели.",
+    "imageDate": "Датировка изображения может отличаться от времени реконструкции. date хранит датировку, credit — указанное собрание или источник цифровой копии, holdingUrl — карточку собрания или запись о файле, если она известна."
+  },
+  "places": [
+    {
+      "id": "dunderski-theatre",
+      "title": "Театр Дунджерского",
+      "localTitle": "Dunđerskovo pozorište",
+      "period": "1895–1928",
+      "mapLabel": "Trg slobode 2, двор отеля «Воеводина»",
+      "mapPoint": {
+        "lat": 45.25534,
+        "lon": 19.84465,
+        "source": "https://archive.neusatz.cc/i/02c24dec280f/"
+      },
+      "summary": "Во дворе нынешнего отеля «Воеводина» с 1895 года работал театр Дунджерского. Здесь давали спектакли Сербского национального театра. В январе 1928 года здание сгорело.",
+      "fact": "По описанию театра, зал вмещал около 600 зрителей.",
+      "images": [
+        {"label": "Театр на открытке Иосифа Зингера", "date": "около 1900", "credit": "Театральный музей Воеводины", "url": "https://commons.wikimedia.org/wiki/File:Dundjerskovo_pozori%C5%A1te,_Novi_Sad,_oko_1900.jpg", "asset": "theatre-commons.jpg", "license": "CC0 1.0", "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/", "usage": "reuse_verified"},
+        {"label": "Театр со стороны двора", "date": "1895", "credit": "Neusatz, исходное собрание не указано", "url": "https://archive.neusatz.cc/i/02c24dec280f/", "usage": "public_domain_as_labeled", "asset": "02c24dec280f.jpg", "license": "Общественное достояние (Neusatz)", "licenseUrl": "https://archive.neusatz.cc/i/02c24dec280f/"},
+        {"label": "Посетители на ступенях театра", "date": "1896–1918", "credit": "Zempléni Múzeum, Szerencs", "url": "https://archive.neusatz.cc/i/ce81d81d49ac/", "holdingUrl": "https://gallery.hungaricana.hu/en/SzerencsKepeslap/1257159/", "usage": "reference_only", "rightsNote": "Музей Земплена требует разрешение на использование открыток коллекции."},
+        {"label": "Фасад с колоннами и куполом", "date": "Не позднее ноября 1902", "credit": "National Széchényi Library", "url": "https://archive.neusatz.cc/i/fdb30e067dea/", "holdingUrl": "https://gallery.hungaricana.hu/en/OSZKKepeslap/1436973/", "usage": "public_domain_as_labeled", "asset": "fdb30e067dea.jpg", "license": "Общественное достояние (Neusatz)", "licenseUrl": "https://archive.neusatz.cc/i/fdb30e067dea/"},
+        {"label": "Другие фотографии и открытки Neusatz", "url": "https://archive.neusatz.cc/s/city-theatre/", "usage": "reference_only"}
+      ],
+      "sources": [
+        "https://snp.org.rs/enciklopedija/?p=17788",
+        "https://novisad.travel/arhitektura-single/zgrada-hotela-vojvodina/",
+        "https://ns.in.rs/trg-slobode-2/"
+      ],
+      "modelStatus": "existing"
+    },
+    {
+      "id": "armenian-church",
+      "title": "Армянская церковь",
+      "localTitle": "Jermenska crkva Svetog Grgura Prosvetitelja",
+      "period": "После восстановления в XIX веке — 1963",
+      "mapLabel": "Бульвар Михайла Пупина, район бывшей церкви",
+      "mapPoint": {
+        "lat": 45.25338,
+        "lon": 19.84343,
+        "source": "https://archive.neusatz.cc/i/444d1ac23df3/"
+      },
+      "summary": "Церковь Святого Григория Просветителя напоминает об армянской общине Нови-Сада. После повреждений 1849 года храм восстановили. В октябре 1963 года его снесли при изменении уличной сети центра.",
+      "fact": "Городской музей посвятил церкви выставку, на которой показал архивные фотографии и предметы, связанные с храмом.",
+      "images": [
+        {"label": "Трамвай № 30 на улице у Армянской церкви", "date": "1912", "credit": "Автор неизвестен · Wikimedia Commons", "url": "https://commons.wikimedia.org/wiki/File:Tw30NoviSad.jpg", "asset": "church-commons.jpg", "license": "Общественное достояние", "licenseUrl": "https://commons.wikimedia.org/wiki/Help:Public_domain", "usage": "reuse_verified"},
+        {"label": "Западный фасад перед сносом", "date": "1963", "credit": "Neusatz, исходное собрание не указано", "url": "https://archive.neusatz.cc/i/444d1ac23df3/", "usage": "public_domain_as_labeled", "asset": "444d1ac23df3.jpg", "license": "Общественное достояние (Neusatz)", "licenseUrl": "https://archive.neusatz.cc/i/444d1ac23df3/"},
+        {"label": "Церковь и новые дома по соседству", "date": "1955–1963", "credit": "Neusatz, исходное собрание не указано", "url": "https://archive.neusatz.cc/i/c20ef748015f/", "usage": "public_domain_as_labeled", "asset": "c20ef748015f.jpg", "license": "Общественное достояние (Neusatz)", "licenseUrl": "https://archive.neusatz.cc/i/c20ef748015f/"},
+        {"label": "Башня церкви над улицей Кошута", "date": "1896–1918", "credit": "Magyar Kereskedelmi és Vendéglátóipari Múzeum", "url": "https://archive.neusatz.cc/i/a81561b67d20/", "holdingUrl": "https://gallery.hungaricana.hu/en/VendeglatoKepeslap/1484090/", "usage": "reference_only", "rightsNote": "Венгерский музей торговли и общественного питания требует разрешение на распространение репродукций."},
+        {"label": "Фотографии музейной выставки", "url": "https://museumns.rs/lat/jermenska-crkva-u-novom-sadu-izbrisana-bastina/", "usage": "reference_only"},
+        {"label": "Другие фотографии и открытки Neusatz", "url": "https://archive.neusatz.cc/s/armenian-church/", "usage": "reference_only"}
+      ],
+      "sources": [
+        "https://digitalizacija.ns.rs/lat/jermenska-crkva-sa-okolinom/tab-dkd-fotografije",
+        "https://telok.org/zavrsen-projekat-evropsko-nasledje-lokalna-secanja-digitalna-rekonstrukcija-jermenske-crkve-u-novom-sadu/"
+      ],
+      "modelStatus": "planned"
+    },
+    {
+      "id": "old-railway-station",
+      "title": "Старый железнодорожный вокзал",
+      "localTitle": "Stara železnička stanica",
+      "period": "Около 1900 года",
+      "mapLabel": "Район нынешнего Лиманского рынка",
+      "mapPoint": {
+        "lat": 45.24323,
+        "lon": 19.83719,
+        "source": "https://archive.neusatz.cc/i/f438702b49fc/"
+      },
+      "summary": "Первый поезд прибыл в Нови-Сад из Суботицы в 1883 году. Старый вокзал стоял в районе нынешнего Лиманского рынка. После переноса железной дороги основное здание снесли.",
+      "fact": "От комплекса сохранилось здание бывшей железнодорожной почты.",
+      "images": [
+        {"label": "Рельсовый автобус Ganz у старого вокзала", "date": "1937", "credit": "Fortepan / Indóház", "url": "https://fortepan.hu/en/photos/?id=32414", "asset": "fortepan-32414.jpg", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/", "usage": "reuse_verified"},
+        {"label": "Встреча нового рельсового автобуса на вокзале", "date": "1937", "credit": "Fortepan / Indóház", "url": "https://fortepan.hu/en/photos/?id=32421", "asset": "fortepan-32421.jpg", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/", "usage": "reuse_verified"},
+        {"label": "Поезд у платформы старого вокзала", "date": "Не позднее декабря 1900", "credit": "National Széchényi Library", "url": "https://archive.neusatz.cc/i/f438702b49fc/", "holdingUrl": "https://gallery.hungaricana.hu/en/OSZKKepeslap/1436975/", "usage": "public_domain_as_labeled", "asset": "f438702b49fc.jpg", "license": "Общественное достояние (Neusatz)", "licenseUrl": "https://archive.neusatz.cc/i/f438702b49fc/"},
+        {"label": "Привокзальная площадь", "date": "1896–1918", "credit": "Zempléni Múzeum, Szerencs", "url": "https://archive.neusatz.cc/i/48d09400c47b/", "holdingUrl": "https://gallery.hungaricana.hu/en/SzerencsKepeslap/1334219/", "usage": "reference_only", "rightsNote": "Музей Земплена требует разрешение на использование открыток коллекции."},
+        {"label": "Автомобиль и трамвай перед вокзалом", "date": "1896–1918", "credit": "Zempléni Múzeum, Szerencs", "url": "https://archive.neusatz.cc/i/356271ce9677/", "holdingUrl": "https://gallery.hungaricana.hu/en/SzerencsKepeslap/1335068/", "usage": "reference_only", "rightsNote": "Музей Земплена требует разрешение на использование открыток коллекции."},
+        {"label": "Другие фотографии и открытки Neusatz", "url": "https://archive.neusatz.cc/s/old-railway-station/", "usage": "reference_only"}
+      ],
+      "sources": [
+        "https://novisad.travel/wp-content/uploads/2024/04/Tramvajem-i-zeleznicom-kroz-Novi-Sad-SRB-CIR-2024.pdf#page=24"
+      ],
+      "modelStatus": "planned"
+    },
+    {
+      "id": "old-matica-srpska",
+      "title": "Старая Матица сербская",
+      "localTitle": "Stara zgrada Matice srpske",
+      "period": "1888–1928, годы работы в этом здании",
+      "mapLabel": "Улица Модены у площади Свободы",
+      "mapPoint": {
+        "lat": 45.25534,
+        "lon": 19.84554,
+        "source": "https://www.openstreetmap.org/way/1453079941",
+        "attribution": "© OpenStreetMap contributors"
+      },
+      "mapNote": "Метка у выхода улицы Модены к площади Свободы. Угол установлен по отчёту о находке стены; координата обозначает район на современной карте, а не обмеренный фундамент.",
+      "summary": "Матица сербская занимала дворец Гильминга у площади Свободы с 1888 по 1928 год. В 1950 году дворец снесли при расширении улицы Модены.",
+      "fact": "В 2022 году при работах на улице Модены сообщили о находке остатков здания.",
+      "images": [
+        {"label": "Здание Матицы на видовой открытке", "date": "1896–1918", "credit": "National Széchényi Library", "url": "https://archive.neusatz.cc/i/160b5e986acd/", "holdingUrl": "https://gallery.hungaricana.hu/en/OSZKKepeslap/1437002/", "usage": "public_domain_as_labeled", "asset": "160b5e986acd.jpg", "license": "Общественное достояние (Neusatz)", "licenseUrl": "https://archive.neusatz.cc/i/160b5e986acd/"},
+        {"label": "Трамвай перед бывшим зданием Матицы", "date": "Не позднее мая 1940", "credit": "National Széchényi Library", "url": "https://archive.neusatz.cc/i/ec5997efb03a/", "holdingUrl": "https://gallery.hungaricana.hu/en/OSZKKepeslap/1436890/", "usage": "public_domain_as_labeled", "asset": "ec5997efb03a.jpg", "license": "Общественное достояние (Neusatz)", "licenseUrl": "https://archive.neusatz.cc/i/ec5997efb03a/"},
+        {"label": "Фотографии раскопок на улице Модены", "url": "https://www.021.rs/novi-sad/novosadske-price/308444/foto-iskopavanja-u-modene-otkrila-komad-nekadasnjeg-novog-sada-i-stare-zgrade-matice-srpske", "usage": "reference_only"},
+        {"label": "Другие фотографии и открытки Neusatz", "url": "https://archive.neusatz.cc/s/matica-srpska-old-house/", "usage": "reference_only"}
+      ],
+      "sources": [
+        "https://erasedmemory.home.blog/projekat-izbrisano-pamcenje/objekti/stara-zgrada-matice-srpske-na-glavnom-trgu/",
+        "https://www.academia.edu/43084180/Erased_Memory_Visual_Reconstruction_of_the_Disappeared_Architectural_Heritage_of_Novi_Sad"
+      ],
+      "modelStatus": "planned"
+    },
+    {
+      "id": "prince-tomislav-bridge",
+      "title": "Мост принца Томислава",
+      "localTitle": "Most kraljevića Tomislava",
+      "period": "1928–1941, первоначальный мост",
+      "mapLabel": "Дунай между Нови-Садом и Петроварадином",
+      "mapPoint": {
+        "lat": 45.25463,
+        "lon": 19.85731,
+        "source": "https://mapcarta.com/W808832911"
+      },
+      "mapNote": "Середина нынешнего моста служит ориентиром каталога. Для просмотра и маршрута нужна отдельно проверенная точка на берегу.",
+      "summary": "Мост принца Томислава соединил Нови-Сад и Петроварадин в 1928 году. Первоначальную переправу разрушили в 1941 году. Архивные открытки сохранили вид строящегося и завершённого моста.",
+      "fact": "С 1928 года по мосту ходил трамвай между Нови-Садом и Петроварадином.",
+      "images": [
+        {"label": "Строительство моста у крепости", "date": "Около 1928", "credit": "Исторический архив Нови-Сада", "url": "https://archive.neusatz.cc/i/762b1c65bf7a/", "holdingUrl": "https://commons.wikimedia.org/wiki/File:Prince_Tomislav_Bridge_in_Novi_Sad_-_construction_2.jpg", "usage": "reuse_verified", "asset": "bridge-commons.jpg", "license": "Общественное достояние", "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"},
+        {"label": "Мост перед открытием", "date": "1928", "credit": "Neusatz, исходное собрание не указано", "url": "https://archive.neusatz.cc/i/e5ebe270e616/", "usage": "public_domain_as_labeled", "asset": "e5ebe270e616.jpg", "license": "Общественное достояние (Neusatz)", "licenseUrl": "https://archive.neusatz.cc/i/e5ebe270e616/"},
+        {"label": "Металлическая арка моста с берега", "date": "1936", "credit": "Neusatz, исходное собрание не указано", "url": "https://archive.neusatz.cc/i/2efa2bb63688/", "usage": "public_domain_as_labeled", "asset": "2efa2bb63688.jpg", "license": "Общественное достояние (Neusatz)", "licenseUrl": "https://archive.neusatz.cc/i/2efa2bb63688/"},
+        {"label": "Открытка с видом готового моста", "url": "https://digital.bms.rs/ebiblioteka/publications/view/25", "usage": "reference_only"},
+        {"label": "Другие фотографии и открытки Neusatz", "url": "https://archive.neusatz.cc/s/prince-tomislav-bridge/", "usage": "reference_only"}
+      ],
+      "sources": [
+        "https://museumns.rs/ata/akcenti_web.pdf"
+      ],
+      "modelStatus": "planned"
+    }
+  ]
+}

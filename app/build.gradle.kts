@@ -5,10 +5,13 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose") version "2.4.10"
 }
 
-val mapsApiKey = Properties().apply {
+val localSettings = Properties().apply {
     val localProperties = rootProject.file("local.properties")
     if (localProperties.isFile) localProperties.inputStream().use { load(it) }
-}.getProperty("MAPS_API_KEY").orEmpty().trim()
+}
+val mapsApiKey = localSettings.getProperty("MAPS_API_KEY").orEmpty().trim()
+val arCoreApiKey = localSettings.getProperty("ARCORE_API_KEY").orEmpty().trim()
+val geospatialFieldTest = providers.gradleProperty("geospatialFieldTest").orNull == "true"
 
 android {
     namespace = "com.tempusrevolve.app"
@@ -20,10 +23,22 @@ android {
         applicationId = "com.tempusrevolve.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 21
-        versionName = "0.1.20"
+        versionCode = 29
+        versionName = "0.1.28"
         manifestPlaceholders["mapsApiKey"] = mapsApiKey
+        manifestPlaceholders["arCoreApiKey"] = arCoreApiKey
         buildConfigField("boolean", "HAS_MAPS_API_KEY", mapsApiKey.isNotEmpty().toString())
+        buildConfigField("boolean", "HAS_ARCORE_API_KEY", arCoreApiKey.isNotEmpty().toString())
+        buildConfigField("boolean", "GEOSPATIAL_FIELD_TEST", "false")
+    }
+
+    buildTypes {
+        debug {
+            if (geospatialFieldTest) {
+                versionNameSuffix = "-geospatial-test-8"
+                buildConfigField("boolean", "GEOSPATIAL_FIELD_TEST", "true")
+            }
+        }
     }
 
     compileOptions {
@@ -37,6 +52,10 @@ android {
     androidResources {
         noCompress += listOf("glb", "filamat", "ktx")
     }
+    sourceSets.getByName("main").assets.directories.add("src/localGeospatial/assets")
+    if (geospatialFieldTest) {
+        sourceSets.getByName("debug").assets.directories.add("../.android-local/field-test-assets")
+    }
 }
 
 dependencies {
@@ -44,6 +63,7 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.compose.material3:material3")
     implementation("com.google.maps.android:maps-compose:8.4.0")
+    implementation("com.google.android.gms:play-services-location:21.3.0")
     implementation("io.github.sceneview:arsceneview:4.76.0")
     constraints {
         implementation("androidx.fragment:fragment:1.9.1") {

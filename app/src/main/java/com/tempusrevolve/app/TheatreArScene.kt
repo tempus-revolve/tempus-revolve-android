@@ -4,15 +4,20 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
@@ -37,6 +42,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -74,13 +82,15 @@ import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-private const val THEATRE_MODEL_ASSET = "models/dunderski_theatre.glb"
+private const val THEATRE_MODEL_ASSET = "models/$THEATRE_MODEL_FILE"
 
 @Composable
 internal fun TheatreArScene(
+    location: HistoricLocation,
     onError: (Exception) -> Unit,
     onRestart: () -> Unit,
     onBack: () -> Unit,
+    onOpenViewer: () -> Unit,
     diagnostics: ArDiagnostics,
     onReport: () -> Unit
 ) {
@@ -102,6 +112,7 @@ internal fun TheatreArScene(
     var placement by remember { mutableStateOf<TheatrePlacement?>(null) }
     var selectedSize by remember { mutableStateOf(TheatreSize.Full) }
     var showReconstruction by remember { mutableStateOf(false) }
+    var reconstructionStarted by remember { mutableStateOf(false) }
     var scanState by remember { mutableIntStateOf(R.string.starting) }
     var tapFeedback by remember { mutableStateOf<Int?>(null) }
     var restartAvailable by remember { mutableStateOf(false) }
@@ -192,7 +203,8 @@ internal fun TheatreArScene(
         }
     }
 
-    Box(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(ArchiveCamera)) {
+        val panelMaxHeight = maxHeight * 0.65f
         ARSceneView(
             modifier = Modifier.fillMaxSize().onSizeChanged { viewport = it },
             surfaceType = SurfaceType.TextureSurface,
@@ -261,6 +273,7 @@ internal fun TheatreArScene(
                     Log.i(LOG_TAG, "Local theatre anchor stopped tracking")
                     placement = null
                     showReconstruction = false
+                    reconstructionStarted = false
                 }
                 if (cameraIsTracking) {
                     sceneFrame.hasTracked = true
@@ -385,20 +398,36 @@ internal fun TheatreArScene(
         Surface(
             modifier = Modifier.align(Alignment.BottomCenter)
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(20.dp),
-            shape = MaterialTheme.shapes.medium,
-            color = MaterialTheme.colorScheme.surface
+                .padding(16.dp)
+                .fillMaxWidth()
+                .heightIn(max = panelMaxHeight),
+            shape = MaterialTheme.shapes.large,
+            color = if (recoveringPlacement) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surface
         ) {
             val message = when {
                 showRestart -> R.string.anchor_recovery_timeout
-                canRevolve && !showReconstruction -> R.string.point_selected
+                recoveringPlacement -> R.string.ar_tracking_lost
+                canRevolve && !reconstructionStarted -> R.string.point_selected
+                canRevolve && !showReconstruction -> R.string.ar_today_hint
                 canRevolve && selectedSize == TheatreSize.Full -> fullScaleHint
                 else -> tapFeedback ?: scanState
             }
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                val view = if (showReconstruction && canRevolve) R.string.reconstruction_view else R.string.modern_view
-                Text(stringResource(view), style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(message), style = MaterialTheme.typography.bodyLarge)
+            Column(
+                Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(location.name, style = MaterialTheme.typography.titleMedium)
+                Text(location.period, style = MaterialTheme.typography.labelSmall)
+                Text(
+                    stringResource(if (canRevolve && reconstructionStarted) R.string.ar_tracking_confirmed else R.string.ar_manual),
+                    color = if (canRevolve && reconstructionStarted) ArchivePositive else MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelLarge
+                )
+                Text(
+                    stringResource(message),
+                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    style = MaterialTheme.typography.bodyMedium
+                )
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                     TheatreSize.entries.forEachIndexed { index, size ->
                         SegmentedButton(
@@ -408,6 +437,7 @@ internal fun TheatreArScene(
                                     selectedSize = size
                                     placement = null
                                     showReconstruction = false
+                                    reconstructionStarted = false
                                     tapFeedback = null
                                     sceneFrame.hasCenterHit = false
                                     sceneFrame.nextPlaneCheckAt = 0L
@@ -424,16 +454,36 @@ internal fun TheatreArScene(
                     stringResource(R.string.scale_value, selectedSize.percent, THEATRE_LENGTH_METRES * selectedSize.scale),
                     style = MaterialTheme.typography.labelLarge
                 )
-                Button(
-                    onClick = {
-                        showReconstruction = !showReconstruction
+                fun displayReconstruction(visible: Boolean) {
+                    if (showReconstruction != visible) {
+                        showReconstruction = visible
                         sceneFrame.nextFramingCheckAt = 0L
-                        val mode = if (showReconstruction) "reconstruction" else "today"
+                        val mode = if (visible) "reconstruction" else "today"
                         diagnostics.record("view_set mode=$mode")
-                    },
-                    enabled = canRevolve,
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text(stringResource(R.string.revolve)) }
+                    }
+                }
+                if (reconstructionStarted) {
+                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                        SegmentedButton(
+                            selected = !showReconstruction, onClick = { displayReconstruction(false) },
+                            enabled = canRevolve, shape = SegmentedButtonDefaults.itemShape(0, 2)
+                        ) { Text(stringResource(R.string.modern_view)) }
+                        SegmentedButton(
+                            selected = showReconstruction, onClick = { displayReconstruction(true) },
+                            enabled = canRevolve, shape = SegmentedButtonDefaults.itemShape(1, 2)
+                        ) { Text(stringResource(R.string.reconstruction_view)) }
+                    }
+                } else {
+                    ArchiveAction(
+                        stringResource(R.string.revolve),
+                        {
+                            reconstructionStarted = true
+                            displayReconstruction(true)
+                        },
+                        Modifier.fillMaxWidth(),
+                        enabled = canRevolve
+                    )
+                }
                 if (showRestart) {
                     Button(onClick = onRestart, modifier = Modifier.padding(top = 8.dp)) {
                         Text(stringResource(R.string.restart_placement))
@@ -444,6 +494,9 @@ internal fun TheatreArScene(
                         Text(stringResource(R.string.restart_ar))
                     }
                 }
+                ArchiveAction(
+                    stringResource(R.string.open_viewer), onOpenViewer, Modifier.fillMaxWidth(), secondary = true
+                )
             }
         }
     }
