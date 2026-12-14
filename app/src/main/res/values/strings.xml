@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="liberty_test_model_notes">Двухметровая тестовая копия. Модель Mint, CC0.</string>
     <string name="app_name">Tempus Revolve</string>
     <string name="map_title">Нови-Сад</string>
     <string name="map_mode">Карта</string>
@@ -22,6 +23,9 @@
     <string name="revolve_search_title">Определяем положение</string>
     <string name="revolve_confirmed_title">Привязка подтверждена</string>
     <string name="revolve_full_scale">Реконструкция в натуральном масштабе.</string>
+    <string name="geo_statue_test_scale">Тестовая копия высотой 2 м.</string>
+    <string name="geo_ground_title">Проверяем уровень земли</string>
+    <string name="geo_ground_instruction">Подойдите ближе к точке установки и медленно проведите камерой по земле рядом с ней.</string>
     <string name="revolve_lost_title">Привязка потеряна</string>
     <string name="revolve_unavailable_title">AR недоступна</string>
     <string name="revolve_outside_title">Вы вне зоны просмотра</string>
@@ -116,8 +120,23 @@
     <string name="geo_allow_location">Разрешить геолокацию</string>
     <string name="geo_searching">Уточняем положение. Наведите камеру на улицу и медленно поверните телефон.</string>
     <string name="geo_wait_expired">Пока не удалось уточнить положение. Проверьте геолокацию и подключение к интернету.</string>
-    <string name="geo_outside_viewpoint">Вернитесь к точке обзора этого места или откройте 3D.</string>
+    <string name="geo_offline_title">Нет интернета</string>
+    <string name="geo_offline">Для показа модели на месте нужен интернет. Подключитесь к Wi‑Fi или включите мобильные данные и нажмите «Повторить». Модель можно открыть в 3D без интернета.</string>
+    <string name="geo_outside_viewpoint">Стрелка показывает направление к точке обзора. Выберите безопасный проход.</string>
+    <string name="geo_viewpoint_compass_pending">Уточняем направление. Держите телефон вертикально и медленно повернитесь или откройте точку обзора на карте.</string>
+    <string name="geo_walk_to_viewpoint">К точке обзора · ≈ %1$d м</string>
+    <string name="geo_walk_to_target">Ближе к точке установки · ≈ %1$d м</string>
+    <string name="geo_camera_left">Поверните камеру влево</string>
+    <string name="geo_camera_right">Поверните камеру вправо</string>
+    <string name="geo_camera_up">Поднимите камеру</string>
+    <string name="geo_camera_down">Опустите камеру</string>
+    <string name="geo_camera_around">Развернитесь к реконструкции</string>
     <string name="geo_lost">Наведите камеру на окружающие здания, чтобы восстановить привязку.</string>
     <string name="geo_unsupported">На этом устройстве недоступна историческая привязка в AR.</string>
     <string name="geo_service_error">Сервис исторической привязки недоступен. Попробуйте ещё раз.</string>
+    <string name="geo_not_authorized_title">Google отклонил доступ к AR</string>
+    <string name="geo_not_authorized">Требуется настройка доступа для этой сборки. Откройте отчёт об AR или посмотрите модель в 3D.</string>
+    <string name="geo_update_ar">Обновите Сервисы Google Play для AR и снова откройте Revolve.</string>
+    <string name="geo_quota_exceeded">Достигнут лимит запросов геопривязки. Откройте модель в 3D или вернитесь позже.</string>
+    <string name="geo_terrain_unavailable">Google не смог определить уровень земли в точке установки модели. Откройте модель в 3D.</string>
 </resources>

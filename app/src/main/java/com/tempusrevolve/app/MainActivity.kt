@@ -52,8 +52,14 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private var screen by mutableStateOf(Screen.Map)
-    private val locations by lazy { loadNoviSadLocations(assets) }
-    private val historicalSites by lazy { loadHistoricalSites(assets) }
+    private val testSites by lazy {
+        if (BuildConfig.GEOSPATIAL_FIELD_TEST) loadHistoricalSites(assets, "field-test-sites.json") else emptyMap()
+    }
+    private val locations by lazy {
+        val testLocation = testSites[LIBERTY_TEST_ID]?.let { loadLibertyTestLocation(assets, it) }
+        listOfNotNull(testLocation) + loadNoviSadLocations(assets)
+    }
+    private val historicalSites by lazy { loadHistoricalSites(assets) + testSites }
     private var selectedLocation by mutableStateOf<HistoricLocation?>(null)
     private val selectedSite get() = selectedLocation?.id?.let(historicalSites::get)
     private val hasGeospatialConsent get() = getPreferences(MODE_PRIVATE).getBoolean("geospatialConsent", false)
@@ -162,6 +168,7 @@ class MainActivity : ComponentActivity() {
                                 location = checkNotNull(selectedLocation),
                                 site = checkNotNull(selectedSite),
                                 onError = ::handleArError,
+                                onInternetUnavailable = { if (screen == Screen.Ar) showArOffline() },
                                 onRestart = {
                                     diagnostics.record("ar_restart_requested")
                                     sceneAttempt++
@@ -189,7 +196,7 @@ class MainActivity : ComponentActivity() {
                                 Screen.GeoPermission -> ({
                                     ArchiveAction(stringResource(R.string.geo_allow_location), ::requestLocation, Modifier.fillMaxWidth())
                                 })
-                                Screen.CheckFailed, Screen.InstallFailed, Screen.CameraUnavailable,
+                                Screen.ArOffline, Screen.CheckFailed, Screen.InstallFailed, Screen.CameraUnavailable,
                                 Screen.NoCameraFrames, Screen.ArFailed -> ({
                                     ArchiveAction(stringResource(R.string.retry), ::retry, Modifier.fillMaxWidth())
                                 })
@@ -199,7 +206,11 @@ class MainActivity : ComponentActivity() {
                             Box(Modifier.fillMaxSize().background(ArchiveCamera)) {
                                 RevolveChrome(
                                     location = location,
-                                    title = stringResource(if (preparing) R.string.open_ar else R.string.revolve_unavailable_title),
+                                    title = stringResource(when {
+                                        screen == Screen.ArOffline -> R.string.geo_offline_title
+                                        preparing -> R.string.open_ar
+                                        else -> R.string.revolve_unavailable_title
+                                    }),
                                     instruction = stringResource(screen.message),
                                     onBack = ::openCard,
                                     onOpenViewer = ::openViewer,
@@ -319,6 +330,7 @@ class MainActivity : ComponentActivity() {
         when {
             selectedSite == null -> screen = Screen.GeoSiteUnavailable
             !BuildConfig.HAS_ARCORE_API_KEY -> screen = Screen.GeoNotConfigured
+            !hasValidatedInternet() -> showArOffline()
             !hasGeospatialConsent -> screen = Screen.GeoConsent
             else -> checkArSupport()
         }
@@ -339,6 +351,10 @@ class MainActivity : ComponentActivity() {
 
     private fun checkArSupport() {
         if (screen == Screen.Checking) return
+        if (!hasValidatedInternet()) {
+            showArOffline()
+            return
+        }
         val generation = ++checkGeneration
         diagnostics.record("ar_requested")
         readyForInstall = false
@@ -363,6 +379,10 @@ class MainActivity : ComponentActivity() {
 
     private fun requestArInstall() {
         readyForInstall = false
+        if (!hasValidatedInternet()) {
+            showArOffline()
+            return
+        }
         permissionScreen()?.let {
             screen = it
             return
@@ -386,6 +406,12 @@ class MainActivity : ComponentActivity() {
     private fun retry() {
         requestedInstall = false
         openRevolve()
+    }
+
+    private fun showArOffline() {
+        diagnostics.record("historical_ar internet_unavailable")
+        requestedInstall = false
+        screen = Screen.ArOffline
     }
 
     private fun hasCameraPermission() =
@@ -449,6 +475,7 @@ private enum class Screen(@StringRes val message: Int) {
     GeoPermission(R.string.geo_permission),
     GeoSiteUnavailable(R.string.geo_site_unavailable),
     GeoNotConfigured(R.string.geo_not_configured),
+    ArOffline(R.string.geo_offline),
     Unsupported(R.string.unsupported),
     CheckFailed(R.string.check_failed),
     InstallFailed(R.string.install_failed),

@@ -37,6 +37,28 @@ internal data class HistoricLocation(
     val reconstruction: BundledReconstruction?
 )
 
+internal const val LIBERTY_TEST_ID = "statue-of-liberty-test"
+
+internal fun loadLibertyTestLocation(assets: AssetManager, site: HistoricalSite): HistoricLocation? {
+    val model = BundledReconstruction("statue-of-liberty-test.glb", 0.63f, 2f, 0.64f, R.string.liberty_test_model_notes)
+    if (model.fileName !in assets.list("models").orEmpty()) return null
+    val source = "https://mint.gg/free-3d-models/statue-of-liberty"
+    return HistoricLocation(
+        id = LIBERTY_TEST_ID,
+        name = "Статуя Свободы · AR-тест",
+        localTitle = "Statue of Liberty",
+        period = "Полевая проверка Geospatial",
+        mapLabel = "Локальная тестовая площадка",
+        mapPoint = MapPoint(site.latitude, site.longitude, source, null),
+        mapNote = null,
+        summary = "Тестовая копия высотой 2 м. Открой Revolve со второй метки и направь камеру к первой.",
+        fact = "Проверь, остаётся ли основание на месте при движении и повторном запуске.",
+        images = emptyList(),
+        sources = listOf(source),
+        reconstruction = model
+    )
+}
+
 internal fun loadNoviSadLocations(assets: AssetManager): List<HistoricLocation> {
     val catalog = assets.open("catalog/cards.ru.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
     val modelFiles = assets.list("models").orEmpty().toSet()

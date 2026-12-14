@@ -11,6 +11,7 @@ val localSettings = Properties().apply {
 }
 val mapsApiKey = localSettings.getProperty("MAPS_API_KEY").orEmpty().trim()
 val arCoreApiKey = localSettings.getProperty("ARCORE_API_KEY").orEmpty().trim()
+val geospatialFieldTest = providers.gradleProperty("geospatialFieldTest").orNull == "true"
 
 android {
     namespace = "com.tempusrevolve.app"
@@ -28,6 +29,16 @@ android {
         manifestPlaceholders["arCoreApiKey"] = arCoreApiKey
         buildConfigField("boolean", "HAS_MAPS_API_KEY", mapsApiKey.isNotEmpty().toString())
         buildConfigField("boolean", "HAS_ARCORE_API_KEY", arCoreApiKey.isNotEmpty().toString())
+        buildConfigField("boolean", "GEOSPATIAL_FIELD_TEST", "false")
+    }
+
+    buildTypes {
+        debug {
+            if (geospatialFieldTest) {
+                versionNameSuffix = "-geospatial-test-8"
+                buildConfigField("boolean", "GEOSPATIAL_FIELD_TEST", "true")
+            }
+        }
     }
 
     compileOptions {
@@ -42,6 +53,9 @@ android {
         noCompress += listOf("glb", "filamat", "ktx")
     }
     sourceSets.getByName("main").assets.directories.add("src/localGeospatial/assets")
+    if (geospatialFieldTest) {
+        sourceSets.getByName("debug").assets.directories.add("../.android-local/field-test-assets")
+    }
 }
 
 dependencies {

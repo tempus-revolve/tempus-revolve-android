@@ -59,7 +59,8 @@ import com.google.maps.android.compose.rememberUpdatedMarkerState
 @Composable
 internal fun NoviSadMap(locations: List<HistoricLocation>, onOpenLocation: (HistoricLocation) -> Unit) {
     val hasMap = BuildConfig.HAS_MAPS_API_KEY
-    var showMap by rememberSaveable { mutableStateOf(true) }
+    val mapLocations = remember(locations) { locations.filter { it.id != LIBERTY_TEST_ID } }
+    var showMap by rememberSaveable { mutableStateOf(mapLocations.size == locations.size) }
     var selectedId by rememberSaveable { mutableStateOf(locations.firstOrNull()?.id) }
     val selected = locations.firstOrNull { it.id == selectedId }
     val mapState = rememberSaveableStateHolder()
@@ -86,10 +87,10 @@ internal fun NoviSadMap(locations: List<HistoricLocation>, onOpenLocation: (Hist
         }
         HorizontalDivider()
         Box(Modifier.fillMaxWidth().weight(1f)) {
-            if (showMap && hasMap && locations.isNotEmpty()) {
-                val bounds = remember(locations) {
+            if (showMap && hasMap && mapLocations.isNotEmpty()) {
+                val bounds = remember(mapLocations) {
                     LatLngBounds.builder().apply {
-                        locations.forEach { include(LatLng(it.mapPoint.latitude, it.mapPoint.longitude)) }
+                        mapLocations.forEach { include(LatLng(it.mapPoint.latitude, it.mapPoint.longitude)) }
                     }.build()
                 }
                 val paddingPx = with(LocalDensity.current) { 36.dp.roundToPx() }
@@ -104,7 +105,7 @@ internal fun NoviSadMap(locations: List<HistoricLocation>, onOpenLocation: (Hist
                         }
                     }
                 ) {
-                    locations.forEach { location ->
+                    mapLocations.forEach { location ->
                         key(location.id) {
                             Marker(
                                 state = rememberUpdatedMarkerState(
@@ -122,10 +123,10 @@ internal fun NoviSadMap(locations: List<HistoricLocation>, onOpenLocation: (Hist
                         }
                     }
                 }
-            } else if (showMap && locations.isNotEmpty()) {
+            } else if (showMap && mapLocations.isNotEmpty()) {
                 mapState.SaveableStateProvider("offline") {
                     OfflineNoviSadMap(
-                        locations = locations,
+                        locations = mapLocations,
                         selectedId = selectedId,
                         onSelect = openLocation,
                         modifier = Modifier.fillMaxSize()

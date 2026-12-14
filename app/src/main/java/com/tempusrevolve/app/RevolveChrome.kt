@@ -32,6 +32,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -54,6 +55,7 @@ internal fun RevolveChrome(
     confirmed: Boolean = false,
     warning: Boolean = false,
     aiming: Boolean = false,
+    guidance: RevolveGuidance? = null,
     showModel: Boolean = true,
     onComparison: ((Boolean) -> Unit)? = null,
     onReport: (() -> Unit)? = null,
@@ -86,6 +88,7 @@ internal fun RevolveChrome(
                 .heightIn(max = maxHeight * 0.68f).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
+            if (guidance != null) RevolveDirection(guidance)
             Surface(
                 modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
                 shape = MaterialTheme.shapes.medium,
@@ -132,6 +135,46 @@ internal fun RevolveChrome(
                     TextButton(onClick = onReport) { Text(stringResource(R.string.ar_report), color = paper) }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun RevolveDirection(guidance: RevolveGuidance) {
+    val text = when (guidance) {
+        is RevolveGuidance.Walk -> stringResource(
+            if (guidance.towardViewpoint) R.string.geo_walk_to_viewpoint else R.string.geo_walk_to_target,
+            guidance.distanceMetres
+        )
+        is RevolveGuidance.Aim -> stringResource(
+            when (guidance.turn) {
+                CameraTurn.Left -> R.string.geo_camera_left
+                CameraTurn.Right -> R.string.geo_camera_right
+                CameraTurn.Up -> R.string.geo_camera_up
+                CameraTurn.Down -> R.string.geo_camera_down
+                CameraTurn.Around -> R.string.geo_camera_around
+            }
+        )
+    }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = ArchiveCamera,
+        contentColor = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    ) {
+        Row(
+            Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            val angle = guidance.arrowDegrees
+            Icon(
+                painterResource(if (angle == null) R.drawable.archive_pin else R.drawable.archive_direction),
+                null,
+                Modifier.size(36.dp).rotate(angle?.toFloat() ?: 0f)
+            )
+            Text(text, style = MaterialTheme.typography.titleSmall)
         }
     }
 }

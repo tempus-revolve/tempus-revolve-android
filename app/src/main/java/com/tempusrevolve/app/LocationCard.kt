@@ -97,9 +97,7 @@ internal fun LocationCard(
                         Text(stringResource(R.string.viewpoint_pending), style = MaterialTheme.typography.bodyMedium)
                     } else {
                         SourceLink(stringResource(R.string.viewpoint_open)) {
-                            val lat = site.viewLatitude
-                            val lon = site.viewLongitude
-                            openSource("https://www.openstreetmap.org/?mlat=$lat&mlon=$lon#map=19/$lat/$lon")
+                            openSource(site.viewpointMapUrl)
                         }
                     }
                     Text(location.mapLabel, style = MaterialTheme.typography.bodyMedium)
