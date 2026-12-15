@@ -119,6 +119,9 @@
     <string name="geo_permission">Разрешите точную геолокацию, чтобы показать реконструкцию на историческом месте.</string>
     <string name="geo_allow_location">Разрешить геолокацию</string>
     <string name="geo_searching">Уточняем положение. Наведите камеру на улицу и медленно поверните телефон.</string>
+    <string name="geo_accuracy_title">Недостаточная точность привязки</string>
+    <string name="geo_accuracy_instruction">Оставайтесь у точки обзора и медленно наведите камеру на окружающие здания.</string>
+    <string name="geo_anchor_stopped">Отслеживание этой привязки завершилось. Нажмите «Повторить» или откройте модель в 3D.</string>
     <string name="geo_wait_expired">Пока не удалось уточнить положение. Проверьте геолокацию и подключение к интернету.</string>
     <string name="geo_offline_title">Нет интернета</string>
     <string name="geo_offline">Для показа модели на месте нужен интернет. Подключитесь к Wi‑Fi или включите мобильные данные и нажмите «Повторить». Модель можно открыть в 3D без интернета.</string>

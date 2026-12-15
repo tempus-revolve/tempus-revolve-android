@@ -13,7 +13,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -28,7 +27,6 @@ import com.google.ar.core.Earth
 import com.google.ar.core.Frame
 import com.google.ar.core.Plane
 import com.google.ar.core.Pose
-import com.google.ar.core.ResolveAnchorOnTerrainFuture
 import com.google.ar.core.TrackingState
 import com.google.ar.core.exceptions.NotTrackingException
 import io.github.sceneview.SurfaceType
@@ -72,23 +70,21 @@ internal fun HistoricalArScene(
     var guidance by remember { mutableStateOf<RevolveGuidance?>(null) }
     val projection = remember { FloatArray(16) }
     var anchor by remember { mutableStateOf<Anchor?>(null) }
-    val groundStability = remember { GroundContactStability() }
+    val placementAttempt = remember { RevolvePlacement() }
     var fieldLocked by remember { mutableStateOf(false) }
-    val pendingTerrain = remember { mutableStateOf<Pair<Any, ResolveAnchorOnTerrainFuture>?>(null) }
     DisposableEffect(Unit) {
         onDispose {
-            pendingTerrain.value?.second?.cancel()
-            pendingTerrain.value = null
+            placementAttempt.interrupt()
             if (verifyGround && !fieldLocked) anchor?.detach()
         }
     }
     var showModel by remember { mutableStateOf(true) }
-    var trackingSince by remember { mutableLongStateOf(0L) }
     var sessionActive by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     val needViewpoint = sessionActive && anchor == null &&
-        (status == HistoricalArStatus.Searching || status == HistoricalArStatus.OutsideViewpoint)
+        (status == HistoricalArStatus.Searching || status == HistoricalArStatus.OutsideViewpoint ||
+            status == HistoricalArStatus.AccuracyInsufficient)
     val phoneFix by rememberViewpointLocation(needViewpoint)
     val magneticHeading by rememberMagneticHeading(needViewpoint || (sessionActive && verifyGround && !fieldLocked))
     var hasGeoPosition by remember { mutableStateOf(false) }
@@ -112,7 +108,7 @@ internal fun HistoricalArScene(
     }
     var waitExpired by remember { mutableStateOf(false) }
     val waiting = status == HistoricalArStatus.Searching || status == HistoricalArStatus.CheckingGround ||
-        status == HistoricalArStatus.Lost
+        status == HistoricalArStatus.Lost || status == HistoricalArStatus.AccuracyInsufficient
     LaunchedEffect(sessionActive, waiting) {
         waitExpired = false
         if (sessionActive && waiting) {
@@ -163,25 +159,25 @@ internal fun HistoricalArScene(
                 sessionActive = false
                 guidance = null
                 hasGeoPosition = false
-                trackingSince = 0L
-                groundStability.reset()
-                pendingTerrain.value?.second?.cancel()
-                pendingTerrain.value = null
+                placementAttempt.interrupt()
                 if (anchor != null) status = HistoricalArStatus.Lost
             },
             onSessionUpdated = frame@{ session, frame ->
-                if (frame.timestamp == 0L) return@frame
+                if (!sessionActive || frame.timestamp == 0L) return@frame
                 val now = SystemClock.elapsedRealtime()
                 if (status == HistoricalArStatus.Unsupported || status.isServiceFailure) {
                     guidance = null
                     return@frame
                 }
-                if (fieldLocked) {
-                    status = if (anchor?.trackingState == TrackingState.TRACKING &&
-                        frame.camera.trackingState == TrackingState.TRACKING
-                    ) HistoricalArStatus.Confirmed else HistoricalArStatus.Lost
+                val installed = anchor?.takeIf { !verifyGround || fieldLocked }
+                if (installed != null) {
+                    status = when (installedAnchorState(frame.camera.trackingState, installed.trackingState)) {
+                        InstalledAnchorState.Visible -> HistoricalArStatus.Confirmed
+                        InstalledAnchorState.WaitingForTracking -> HistoricalArStatus.Lost
+                        InstalledAnchorState.RequiresRetry -> HistoricalArStatus.AnchorStopped
+                    }
                     if (status == HistoricalArStatus.Confirmed) {
-                        val base = checkNotNull(anchor).pose
+                        val base = installed.pose
                         guidance = if (showModel) frame.camera.aimAt(base, reconstruction.heightMetres, projection) else null
                         fieldLog?.sample(now, frame, session, site, base, reconstruction.heightMetres, showModel)
                     } else {
@@ -192,10 +188,14 @@ internal fun HistoricalArScene(
                 }
                 val earth = session.earth
                 if (earth == null) {
+                    placementAttempt.interrupt()
                     guidance = null
+                    hasGeoPosition = false
+                    status = HistoricalArStatus.Searching
                     return@frame
                 }
                 if (earth.earthState != Earth.EarthState.ENABLED) {
+                    placementAttempt.interrupt()
                     guidance = null
                     diagnostics.record("historical_earth error=${earth.earthState.name}")
                     status = when (earth.earthState) {
@@ -209,8 +209,7 @@ internal fun HistoricalArScene(
                 if (anchor?.trackingState == TrackingState.STOPPED) {
                     if (verifyGround) anchor?.detach()
                     anchor = null
-                    trackingSince = 0L
-                    groundStability.reset()
+                    placementAttempt.interrupt()
                 }
                 val pose = if (earth.trackingState == TrackingState.TRACKING &&
                     frame.camera.trackingState == TrackingState.TRACKING
@@ -219,11 +218,11 @@ internal fun HistoricalArScene(
                 val heading = if (pose != null && pose.orientationYawAccuracy in 0.0..25.0) {
                     cameraHeadingDegrees(pose.eastUpSouthQuaternion)
                 } else null
-                if (anchor == null && pose != null &&
+                if (pose != null &&
                     !site.canStartFrom(pose.latitude, pose.longitude, pose.horizontalAccuracy)
                 ) {
                     fieldLog?.waiting(now, "viewpoint_gate", frame, pose)
-                    trackingSince = 0L
+                    placementAttempt.interrupt()
                     val view = geographicOffset(pose.latitude, pose.longitude, site.viewLatitude, site.viewLongitude)
                     val definitelyOutside = view.outsideViewpoint(site.viewRadiusMetres, pose.horizontalAccuracy)
                     val bearing = (heading ?: magneticHeading?.plus(declination.toDouble()))?.let {
@@ -234,7 +233,7 @@ internal fun HistoricalArScene(
                     ) RevolveGuidance.Walk.toward(view, bearing, towardViewpoint = true) else null
                     status = if (definitelyOutside) {
                         HistoricalArStatus.OutsideViewpoint
-                    } else HistoricalArStatus.Searching
+                    } else HistoricalArStatus.AccuracyInsufficient
                     return@frame
                 }
                 if (pose == null || !site.acceptsAccuracy(
@@ -243,9 +242,8 @@ internal fun HistoricalArScene(
                 ) {
                     fieldLog?.waiting(now, if (pose == null) "geospatial_tracking" else "geospatial_accuracy", frame, pose)
                     guidance = null
-                    trackingSince = 0L
-                    groundStability.reset()
-                    status = if (anchor == null) HistoricalArStatus.Searching else HistoricalArStatus.Lost
+                    placementAttempt.interrupt()
+                    status = if (pose == null) HistoricalArStatus.Searching else HistoricalArStatus.AccuracyInsufficient
                     return@frame
                 }
                 val toModel = geographicOffset(pose.latitude, pose.longitude, site.latitude, site.longitude)
@@ -260,12 +258,15 @@ internal fun HistoricalArScene(
                     modelBearing?.let { CameraTurn.towardBearing(it, pose.orientationYawAccuracy) }
                         ?.let { RevolveGuidance.Aim(it) }
                 } else null
-                if (trackingSince == 0L) trackingSince = now
-                if (now - trackingSince < 1_000L ||
-                    (anchor != null && anchor?.trackingState != TrackingState.TRACKING)
-                ) {
+                if (anchor != null && anchor?.trackingState != TrackingState.TRACKING) {
+                    placementAttempt.interrupt()
+                    guidance = null
+                    status = HistoricalArStatus.Searching
+                    return@frame
+                }
+                if (!placementAttempt.trackingReady(now)) {
                     guidance = if (anchor == null) approachGround ?: aimBeforePlacement else null
-                    status = if (anchor == null) HistoricalArStatus.Searching else HistoricalArStatus.Lost
+                    status = HistoricalArStatus.Searching
                     return@frame
                 }
                 try {
@@ -273,18 +274,17 @@ internal fun HistoricalArScene(
                         val orientation = site.orientation()
                         if (site.terrainRelative) {
                             guidance = approachGround ?: aimBeforePlacement
-                            if (pendingTerrain.value == null) {
+                            status = HistoricalArStatus.Searching
+                            placementAttempt.requestTerrain { takeResult ->
                                 fieldLog?.record("terrain_requested")
-                                val request = Any()
                                 val future = earth.resolveAnchorOnTerrainAsync(
                                     site.latitude, site.longitude, site.altitudeMetres,
                                     orientation[0], orientation[1], orientation[2], orientation[3]
                                 ) { resolved, result ->
-                                    if (pendingTerrain.value?.first !== request) {
+                                    if (!takeResult()) {
                                         resolved?.detach()
                                         return@resolveAnchorOnTerrainAsync
                                     }
-                                    pendingTerrain.value = null
                                     if (result == Anchor.TerrainAnchorState.SUCCESS && resolved != null) {
                                         anchor = resolved
                                         if (fieldLog != null) fieldLog.record("terrain_resolved")
@@ -299,7 +299,8 @@ internal fun HistoricalArScene(
                                         }
                                     }
                                 }
-                                pendingTerrain.value = request to future
+                                val cancel: () -> Unit = { future.cancel() }
+                                cancel
                             }
                             return@frame
                         }
@@ -321,11 +322,12 @@ internal fun HistoricalArScene(
                             }
                             fieldLog?.waiting(now, reason, frame, pose, target, ground)
                             guidance = approachGround.takeIf { frame.isOutsideGroundRange(target) }
-                            groundStability.reset()
-                            status = HistoricalArStatus.CheckingGround
+                            placementAttempt.resetGround()
+                            status = if (ground != null) HistoricalArStatus.AccuracyInsufficient
+                                else HistoricalArStatus.CheckingGround
                             return@frame
                         }
-                        if (!groundStability.accepts(now, ground.tx(), ground.ty(), ground.tz())) {
+                        if (!placementAttempt.groundReady(now, ground.tx(), ground.ty(), ground.tz())) {
                             fieldLog?.waiting(now, "ground_settling", frame, pose, target, ground)
                             guidance = null
                             status = HistoricalArStatus.CheckingGround
@@ -351,7 +353,7 @@ internal fun HistoricalArScene(
                     } else null
                 } catch (_: NotTrackingException) {
                     guidance = null
-                    trackingSince = 0L
+                    placementAttempt.interrupt()
                     status = HistoricalArStatus.Searching
                 } catch (error: RuntimeException) {
                     onError(error)
@@ -384,14 +386,15 @@ internal fun HistoricalArScene(
         val visibleGuidance = (guidance ?: phoneGuidance)
             .takeIf { sessionActive && !status.isServiceFailure && (showModel || status != HistoricalArStatus.Confirmed) }
         val confirmed = status == HistoricalArStatus.Confirmed
-        val canRetry = waitExpired || status == HistoricalArStatus.ServiceError
+        val canRetry = waitExpired || status == HistoricalArStatus.ServiceError ||
+            status == HistoricalArStatus.AnchorStopped
         val instruction = when {
             confirmed && !showModel -> R.string.ar_today_hint
             confirmed && fieldStatue -> R.string.geo_statue_test_scale
             visibleStatus == HistoricalArStatus.OutsideViewpoint && visibleGuidance?.arrowDegrees == null ->
                 R.string.geo_viewpoint_compass_pending
             visibleStatus == HistoricalArStatus.OutsideViewpoint -> visibleStatus.message
-            waitExpired && anchor == null -> R.string.geo_wait_expired
+            waitExpired && anchor == null && status == HistoricalArStatus.Searching -> R.string.geo_wait_expired
             else -> visibleStatus.message
         }
         val actions: (@Composable () -> Unit)? = if (canRetry || needViewpoint) {
@@ -474,10 +477,12 @@ private enum class HistoricalArStatus(
     val isServiceFailure: Boolean = false
 ) {
     Searching(R.string.revolve_search_title, R.string.geo_searching),
+    AccuracyInsufficient(R.string.geo_accuracy_title, R.string.geo_accuracy_instruction),
     CheckingGround(R.string.geo_ground_title, R.string.geo_ground_instruction),
     OutsideViewpoint(R.string.revolve_outside_title, R.string.geo_outside_viewpoint),
     Confirmed(R.string.revolve_confirmed_title, R.string.revolve_full_scale),
     Lost(R.string.revolve_lost_title, R.string.geo_lost),
+    AnchorStopped(R.string.revolve_lost_title, R.string.geo_anchor_stopped),
     Unsupported(R.string.revolve_unavailable_title, R.string.geo_unsupported),
     NotAuthorized(R.string.geo_not_authorized_title, R.string.geo_not_authorized, isServiceFailure = true),
     UpdateAr(R.string.revolve_unavailable_title, R.string.geo_update_ar, isServiceFailure = true),
